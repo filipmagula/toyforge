@@ -1,12 +1,12 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import type { ErrorCode, Recipe } from '@toyforge/shared';
+import type { ErrorCode, ModelRecipe } from '@toyforge/shared';
 
 export interface Submission {
   submissionId: string;
   code: string;
   makerName: string;
   characterName: string;
-  recipe: Recipe;
+  recipe: ModelRecipe;
   /** Stored as ArrayBuffer: Blobs in IndexedDB are unreliable on older iOS Safari. */
   stl: ArrayBuffer;
   thumbnail: ArrayBuffer;

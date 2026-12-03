@@ -1,7 +1,13 @@
-import type { SceneHandle } from './scene';
+import type * as THREE from 'three';
+
+/** Anything that can render a clean frame of itself: the builder scene and the KidCAD view both qualify. */
+export interface Snapshottable {
+  renderer: THREE.WebGLRenderer;
+  renderPlain(): void;
+}
 
 /** Renders the current view and returns a PNG no larger than max×max. */
-export function captureThumbnail(handle: SceneHandle, max = 512): Promise<Blob> {
+export function captureThumbnail(handle: Snapshottable, max = 512): Promise<Blob> {
   handle.renderPlain();
   const src = handle.renderer.domElement;
   const scale = Math.min(1, max / Math.max(src.width, src.height));

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import multipart from '@fastify/multipart';
-import { recipeSchema, UNTITLED_CHARACTER, validateName, type SubmitResponse } from '@toyforge/shared';
+import { modelRecipeSchema, UNTITLED_CHARACTER, validateName, type SubmitResponse } from '@toyforge/shared';
 import { touchClass, type ModelRow } from '../db';
 import { sendError, WindowCounter } from '../errors';
 import { parseBinaryStl } from '../stl';
@@ -16,7 +16,8 @@ function view(row: ModelRow): SubmitResponse {
 
 export async function submissionRoutes(app: FastifyInstance) {
   await app.register(multipart, {
-    limits: { fileSize: 10 * MB, files: 2, fields: 6, fieldSize: 32 * 1024, parts: 8 },
+    // Merged KidCAD shapes put their triangles in the recipe field (at most 6000 triangles each).
+    limits: { fileSize: 10 * MB, files: 2, fields: 6, fieldSize: 1024 * 1024, parts: 8 },
   });
   const perClass = new WindowCounter(3_600_000, 300);
 
@@ -56,7 +57,7 @@ export async function submissionRoutes(app: FastifyInstance) {
       if (!character.ok) return sendError(reply, 400, 'validation', `characterName: ${character.error}`);
       let recipeJson: string;
       try {
-        const parsed = recipeSchema.safeParse(JSON.parse(fields.recipeJson ?? ''));
+        const parsed = modelRecipeSchema.safeParse(JSON.parse(fields.recipeJson ?? ''));
         if (!parsed.success) return sendError(reply, 400, 'validation', 'Invalid recipe.');
         recipeJson = JSON.stringify(parsed.data);
       } catch {

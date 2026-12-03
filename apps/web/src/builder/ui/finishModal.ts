@@ -1,22 +1,35 @@
-import { formatClassCode, stlDownloadName, UNTITLED_CHARACTER, validateName, type Recipe } from '@toyforge/shared';
+import { formatClassCode, stlDownloadName, UNTITLED_CHARACTER, validateName, type ModelRecipe } from '@toyforge/shared';
 import { clear, downloadBlob, h } from '../../dom';
 import { icon } from '../../icons';
 import { t, type MessageKey } from '../../i18n';
 import { getPref, setPref } from '../../prefs';
 import type { Queue, Submission } from '../../net/queue';
 import type { Sync } from '../../net/sync';
-import { exportStl } from '../stl';
-import { captureThumbnail } from '../thumbnail';
-import type { SceneHandle } from '../scene';
+import type { Library, ModelKind } from '../../device/library';
 import { classErrorText, openClassDialog, type ClassState } from './classField';
 
+/** What the finish dialog needs from whichever editor is open (character builder or KidCAD). */
+export interface ModelSource {
+  kind: ModelKind;
+  /** Pre-fills the model name (used when sending a model from the library). */
+  defaultName?: string;
+  /** Set when the model was reopened from the library: finishing again updates that entry. */
+  libraryId?: string;
+  stl(): ArrayBuffer;
+  thumbnail(): Promise<Blob>;
+  recipe(): ModelRecipe;
+  /** Overrides the "character name" wording, e.g. "model name" for KidCAD. */
+  nameKeys?: { label: MessageKey; placeholder: MessageKey };
+}
+
 interface Deps {
-  scene: SceneHandle;
-  getRecipe: () => Recipe;
+  source: ModelSource;
   classState: ClassState;
   queue: Queue;
   sync: Sync;
   onNameChange: (name: string) => void;
+  /** Keeps finished models on this device. Omitted where a model is only being sent again. */
+  library?: Library;
 }
 
 type Feedback = { tone: 'ok' | 'warn' | 'error'; text: string } | null;
@@ -25,11 +38,13 @@ export function createFinishModal(deps: Deps) {
   let overlay: HTMLElement | null = null;
   let feedback: Feedback = null;
   let sending = false;
-  let characterName = '';
+  let characterName = deps.source.defaultName ?? '';
   // Re-sending the very same model (same recipe, names, class) reuses its id, so the server dedupes it.
   let lastSend: { key: string; id: string } | null = null;
 
-  const close = () => { overlay?.remove(); overlay = null; };
+  // The library entry this dialog session wrote, so save, download and send update one entry instead of copying it.
+  let sessionEntryId: string | null = null;
+  const close = () => { overlay?.remove(); overlay = null; sessionEntryId = null; };
 
   function readNames(makerInput: HTMLInputElement, charInput: HTMLInputElement, errorEl: HTMLElement) {
     const maker = validateName('maker', makerInput.value);
@@ -53,19 +68,44 @@ export function createFinishModal(deps: Deps) {
     return { maker: maker.value, character: character.value };
   }
 
-  function download(maker: string, character: string) {
-    const stl = exportStl(deps.scene.current());
+  /** Saves the finished model to the device library. A failure here must not block the kid's download or send. */
+  async function keepInLibrary(maker: string, character: string, stl: ArrayBuffer): Promise<boolean> {
+    if (!deps.library) return false;
+    try {
+      const thumbnail = await (await deps.source.thumbnail()).arrayBuffer();
+      const id = deps.source.libraryId ?? sessionEntryId ?? crypto.randomUUID();
+      await deps.library.save({
+        id,
+        kind: deps.source.kind,
+        makerName: maker,
+        title: character,
+        createdAt: new Date().toISOString(),
+        recipe: structuredClone(deps.source.recipe()),
+        stl,
+        thumbnail,
+      });
+      sessionEntryId = id;
+      return true;
+    } catch {
+      /* Library storage is best-effort. */
+      return false;
+    }
+  }
+
+  async function download(maker: string, character: string) {
+    const stl = deps.source.stl();
     const file = stlDownloadName(maker, character, new Date());
     downloadBlob(new Blob([stl], { type: 'model/stl' }), file);
     feedback = { tone: 'ok', text: t('finish.downloaded', { file }) };
+    await keepInLibrary(maker, character, stl);
   }
 
   async function send(maker: string, character: string) {
     const cls = deps.classState.get();
     if (!cls) return;
-    const stl = exportStl(deps.scene.current());
-    const thumbnail = await (await captureThumbnail(deps.scene)).arrayBuffer();
-    const recipe = structuredClone(deps.getRecipe());
+    const stl = deps.source.stl();
+    const thumbnail = await (await deps.source.thumbnail()).arrayBuffer();
+    const recipe = structuredClone(deps.source.recipe());
     const key = JSON.stringify([cls.code, maker, character, recipe]);
     if (lastSend?.key !== key) lastSend = { key, id: crypto.randomUUID() };
     const s: Submission = {
@@ -79,6 +119,7 @@ export function createFinishModal(deps: Deps) {
       createdAt: new Date().toISOString(),
     };
     const r = await deps.sync.submitOrQueue(s);
+    await keepInLibrary(maker, character, stl);
     if (r.kind === 'sent') feedback = { tone: 'ok', text: t('finish.sent', { maker, character: r.response.characterName || character || UNTITLED_CHARACTER }) };
     else if (r.kind === 'queued') feedback = { tone: 'warn', text: t('finish.queued') };
     else if (r.kind === 'rejected') feedback = { tone: 'error', text: classErrorText(r.error, cls.code) };
@@ -88,6 +129,8 @@ export function createFinishModal(deps: Deps) {
     if (!overlay) return;
     const cls = deps.classState.get();
     const items = await deps.queue.all().catch(() => [] as Submission[]);
+    // The kid may have closed the dialog while the queue was loading.
+    if (!overlay) return;
     const pending = items.filter((s) => !s.rejected);
     const rejected = items.filter((s) => s.rejected);
 
@@ -96,9 +139,10 @@ export function createFinishModal(deps: Deps) {
       placeholder: t('finish.nicknamePlaceholder'),
       class: 'w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none font-bold text-slate-800 text-base',
     });
+    const nameKeys = deps.source.nameKeys ?? { label: 'finish.character', placeholder: 'finish.characterPlaceholder' };
     const charInput = h('input', {
       type: 'text', maxlength: 24, autocomplete: 'off', value: characterName,
-      placeholder: t('finish.characterPlaceholder'),
+      placeholder: t(nameKeys.placeholder),
       class: 'w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none font-medium text-slate-700 text-base',
     });
     charInput.addEventListener('input', () => { characterName = charInput.value; });
@@ -108,10 +152,17 @@ export function createFinishModal(deps: Deps) {
     const doDownload = async () => {
       const names = readNames(makerInput, charInput, errorEl);
       if (!names) return;
-      download(names.maker, names.character);
+      await download(names.maker, names.character);
       await render();
     };
     // Only sending is exclusive; Download must keep working while an upload hangs.
+    const doSave = async () => {
+      const names = readNames(makerInput, charInput, errorEl);
+      if (!names) return;
+      const saved = await keepInLibrary(names.maker, names.character, deps.source.stl());
+      feedback = saved ? { tone: 'ok', text: t('finish.savedLocal') } : { tone: 'error', text: t('finish.saveFailed') };
+      await render();
+    };
     const doSend = async () => {
       if (sending) return;
       const names = readNames(makerInput, charInput, errorEl);
@@ -127,6 +178,9 @@ export function createFinishModal(deps: Deps) {
           icon('Send', 'w-5 h-5'), h('span', {}, sending ? t('finish.sending') : t('finish.sendTo', { code: formatClassCode(cls.code) })))
       : h('button', { type: 'button', class: 'toy-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl shadow-[0_4px_0_#065f46] flex items-center justify-center gap-2 text-sm', onclick: async () => { await openClassDialog(deps.classState); await render(); } },
           icon('School', 'w-5 h-5'), h('span', {}, t('finish.send')));
+    // Keeps the model on this device only (opened later from the start page).
+    const saveBtn = deps.library ? h('button', { type: 'button', class: 'toy-btn w-full bg-white border-2 border-sky-300 hover:bg-sky-50 text-sky-700 font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2', onclick: doSave },
+      icon('Archive', 'w-5 h-5'), h('span', { 'data-i18n': 'finish.saveLocal' }, t('finish.saveLocal'))) : null;
     const downloadBtn = h('button', { type: 'button', class: `toy-btn w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-bold ${cls ? 'py-2.5 text-sm' : 'py-3 text-sm md:text-base'} rounded-xl shadow-[0_4px_0_#c2410c] flex items-center justify-center gap-2`, onclick: doDownload },
       icon('Download', 'w-5 h-5'), h('span', {}, t('finish.download')));
 
@@ -153,10 +207,10 @@ export function createFinishModal(deps: Deps) {
           h('span', { class: 'block text-[11px] text-slate-400 mt-1' }, t('finish.nicknameHint')),
           errorEl),
         h('label', { class: 'block' },
-          h('span', { class: 'block text-xs font-bold text-slate-700 mb-1' }, t('finish.character'), ' ', h('span', { class: 'text-slate-400 font-normal' }, t('finish.optional'))),
+          h('span', { class: 'block text-xs font-bold text-slate-700 mb-1' }, t(nameKeys.label), ' ', h('span', { class: 'text-slate-400 font-normal' }, t('finish.optional'))),
           charInput),
       ),
-      h('div', { class: 'space-y-2.5 mb-3' }, ...(cls ? [sendBtn, downloadBtn] : [downloadBtn, sendBtn])),
+      h('div', { class: 'space-y-2.5 mb-3' }, ...(cls ? [sendBtn, downloadBtn] : [downloadBtn, sendBtn]), deps.library ? saveBtn : null),
       !cls ? h('p', { class: 'text-[11px] text-slate-400 mb-3' }, t('finish.noClassHint')) : null,
       feedback ? h('div', { class: `border rounded-xl p-2.5 text-xs font-medium mb-3 ${toneCls[feedback.tone]}`, role: 'status' }, feedback.text) : null,
       pending.length ? h('p', { class: 'text-xs font-bold text-amber-600 mb-3 flex items-center justify-center gap-1' }, icon('CloudOff', 'w-4 h-4'), t('finish.pending', { count: pending.length })) : null,

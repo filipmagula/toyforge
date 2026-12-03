@@ -1,4 +1,4 @@
-import { formatClassCode, PRINT_STATUSES, type ModelSummary, type PrintStatus, type TeacherClass } from '@toyforge/shared';
+import { formatClassCode, isKidCadRecipe, PRINT_STATUSES, type ModelSummary, type PrintStatus, type TeacherClass } from '@toyforge/shared';
 import { clear, downloadBlob, formatBytes, h } from '../dom';
 import { icon } from '../icons';
 import { formatDate, formatTime, t } from '../i18n';
@@ -113,10 +113,11 @@ export function renderDashboard(root: HTMLElement, key: string): () => void {
     const next: PrintStatus[] = PRINT_STATUSES.filter((s) => s !== m.printStatus);
     const labelFor: Record<PrintStatus, Parameters<typeof t>[0]> = { new: 'dash.markNew', queued: 'dash.markQueued', printed: 'dash.markPrinted' };
     return h('article', { class: 'bg-white rounded-2xl border-2 border-slate-200 p-2 space-y-1.5 shadow-sm', 'data-model': m.id },
-      h('button', { type: 'button', class: 'block w-full', title: t('dash.view3d'), onclick: () => openViewer(m) }, img),
+      h('button', { type: 'button', class: 'block w-full', title: t('dash.view3d'), onclick: () => openViewer(m, () => api.downloadStl(m.id).then((r) => r.blob.arrayBuffer())) }, img),
       h('div', { class: 'flex items-center justify-between gap-1' },
         h('span', { class: 'text-xs font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full truncate' }, t('dash.by', { maker: m.makerName })),
         h('span', { class: `text-[10px] font-bold px-2 py-0.5 rounded-full ${pill[m.printStatus]}` }, t(`status.${m.printStatus}`))),
+      isKidCadRecipe(m.recipe) ? h('span', { class: 'inline-block text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full' }, 'KidCAD') : null,
       h('p', { class: 'text-sm font-bold text-slate-800 truncate' }, m.characterName),
       h('p', { class: 'text-[11px] text-slate-400' }, `${formatBytes(m.stlSizeBytes)} · ${formatTime(m.createdAt)}`),
       h('div', { class: 'flex flex-wrap gap-1' },

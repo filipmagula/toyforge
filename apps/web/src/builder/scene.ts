@@ -10,6 +10,8 @@ export interface SceneHandle {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   setCharacter(recipe: Recipe): void;
+  /** Shows any model in the same framing as a character (used for uploaded STL previews). */
+  setObject(obj: THREE.Group): void;
   setBackdrop(id: BackdropId): void;
   current(): THREE.Group;
   render(): void;
@@ -31,7 +33,7 @@ export function createScene(container: HTMLElement): SceneHandle {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.domElement.style.touchAction = 'none';
   renderer.domElement.style.display = 'block';
   container.appendChild(renderer.domElement);
@@ -76,6 +78,12 @@ export function createScene(container: HTMLElement): SceneHandle {
   let backdrop: Backdrop = buildBackdrop('plain');
   backdropRoot.add(backdrop.group);
 
+  const setObject = (obj: THREE.Group) => {
+    scene.remove(character);
+    disposeObject(character);
+    character = obj;
+    scene.add(character);
+  };
   const render = () => renderer.render(scene, camera);
   const renderPlain = () => {
     const bg = scene.background;
@@ -128,13 +136,8 @@ export function createScene(container: HTMLElement): SceneHandle {
       fog.color.setHex(next.fog);
     },
     renderPlain,
-    setCharacter(recipe) {
-      const next = buildCharacter(recipe);
-      scene.remove(character);
-      disposeObject(character);
-      character = next;
-      scene.add(character);
-    },
+    setCharacter: (recipe) => setObject(buildCharacter(recipe)),
+    setObject,
     dispose() {
       cancelAnimationFrame(raf);
       backdrop.textures.forEach((t) => t.dispose());

@@ -1,0 +1,2686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KidCAD 3D — Fun 3D Builder for Kids</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #f4f7fb;
+      touch-action: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Custom Scrollbar for Shape Drawer on smaller screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Tactile chunky button effects for kids */
+    .kid-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .kid-btn:active {
+      transform: scale(0.94) translateY(2px);
+    }
+
+    /* Mode active tab */
+    .mode-active {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38);
+    }
+
+    /* Custom chunky range slider for tablet fingers */
+    input[type="range"].kid-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"].kid-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 4px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"].kid-slider::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 4px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    /* Drag ghost pill when dragging from sidebar */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.1s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Floating Drag Pill when dragging shape out of library -->
+  <div id="drag-ghost" class="hidden flex items-center gap-2 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-2xl border-2 border-blue-500 font-display font-bold text-slate-800 text-base">
+    <span id="drag-ghost-icon" class="w-7 h-7 flex items-center justify-center"></span>
+    <span id="drag-ghost-label">Cube</span>
+  </div>
+
+  <!-- TOP BAR: Logo, Mode Switcher (Move / Resize / Rotate), Undo/Redo/Multi/Fine/Clear -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    
+    <!-- Brand Badge -->
+    <div class="pointer-events-auto flex items-center gap-2.5 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-lg border border-slate-200/80">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 via-rose-500 to-indigo-500 flex items-center justify-center text-white shadow-inner">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+      </div>
+      <div class="hidden sm:block">
+        <div class="font-display font-bold text-lg leading-none text-slate-800">KidCAD <span class="text-blue-600">3D</span></div>
+        <div class="text-[11px] font-bold text-slate-400 tracking-wide uppercase mt-0.5">Tap or Drag Shapes</div>
+      </div>
+    </div>
+
+    <!-- CENTRAL MODE SWITCHER (Explicitly separated Move, Resize, Rotate) -->
+    <div class="pointer-events-auto flex items-center bg-white/95 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-slate-200/80 gap-1.5">
+      <button id="btn-mode-move" onclick="setMode('move')" class="kid-btn mode-active flex items-center gap-2 px-4 sm:px-5 py-3 rounded-xl font-display font-semibold text-base sm:text-lg text-slate-700 min-h-[52px]">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
+        </svg>
+        <span>Move</span>
+      </button>
+
+      <button id="btn-mode-resize" onclick="setMode('resize')" class="kid-btn flex items-center gap-2 px-4 sm:px-5 py-3 rounded-xl font-display font-semibold text-base sm:text-lg text-slate-700 hover:bg-slate-100 min-h-[52px]">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+        <span>Resize</span>
+      </button>
+
+      <button id="btn-mode-rotate" onclick="setMode('rotate')" class="kid-btn flex items-center gap-2 px-4 sm:px-5 py-3 rounded-xl font-display font-semibold text-base sm:text-lg text-slate-700 hover:bg-slate-100 min-h-[52px]">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/>
+        </svg>
+        <span>Rotate</span>
+      </button>
+    </div>
+
+    <!-- HISTORY, MULTI-SELECT, FINE PRECISION & CLEAR ACTIONS -->
+    <div class="pointer-events-auto flex items-center gap-1.5 bg-white/95 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-slate-200/80">
+      <button id="btn-undo" onclick="undo()" title="Undo" class="kid-btn flex items-center justify-center w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40" disabled>
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+        </svg>
+      </button>
+      <button id="btn-redo" onclick="redo()" title="Redo" class="kid-btn flex items-center justify-center w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40" disabled>
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+        </svg>
+      </button>
+      <div class="w-px h-7 bg-slate-200 mx-0.5"></div>
+      <button id="btn-multiselect-toggle" onclick="toggleMultiSelectMode()" title="Select Multiple Shapes" class="kid-btn flex items-center gap-1.5 px-3 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-200">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7"/><path d="M17.5 14v7"/>
+        </svg>
+        <span class="hidden md:inline">Multi</span>
+      </button>
+      <button id="btn-fine-toggle" onclick="toggleFineControl()" title="Toggle Fine Precision" class="kid-btn flex items-center gap-1.5 px-3 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-200">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/>
+        </svg>
+        <span>Fine: OFF</span>
+      </button>
+      <button id="btn-clear" onclick="confirmClearAll()" title="New Project" class="kid-btn flex items-center justify-center w-12 h-12 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR: 9 SHAPES LIBRARY (Tap to Add OR Drag onto Canvas/Faces) -->
+  <aside class="fixed left-3 top-20 bottom-3 z-20 w-[108px] sm:w-[126px] pointer-events-none flex flex-col">
+    <div class="pointer-events-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-slate-200/80 flex flex-col h-full overflow-hidden">
+      <div class="px-2 pt-3 pb-2 text-center border-b border-slate-100">
+        <span class="font-display font-bold text-sm sm:text-base text-slate-700">Shapes</span>
+        <p class="text-[10px] font-bold text-slate-400 leading-tight">Tap or Drag</p>
+      </div>
+      
+      <div id="shape-library-list" class="flex-1 overflow-y-auto no-scrollbar p-2 space-y-2">
+        <!-- Populated dynamically with the 9 reference shapes -->
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT FLOATING CAMERA & QUICK CONTROLS -->
+  <div class="fixed right-3 top-20 z-20 flex flex-col gap-2 pointer-events-none">
+    <div class="pointer-events-auto bg-white/95 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-slate-200/80 flex flex-col gap-1.5">
+      <button onclick="setCameraView('home')" title="Home 3D View" class="kid-btn w-12 h-12 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 flex flex-col items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span class="text-[9px] font-extrabold mt-0.5">3D</span>
+      </button>
+      <button onclick="setCameraView('top')" title="Top View" class="kid-btn w-12 h-12 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 flex flex-col items-center justify-center font-display font-bold text-xs">
+        <span>TOP</span>
+      </button>
+      <button onclick="setCameraView('front')" title="Front View" class="kid-btn w-12 h-12 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 flex flex-col items-center justify-center font-display font-bold text-xs">
+        <span>FRONT</span>
+      </button>
+      <button onclick="setCameraView('side')" title="Side View" class="kid-btn w-12 h-12 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 flex flex-col items-center justify-center font-display font-bold text-xs">
+        <span>SIDE</span>
+      </button>
+      <div class="h-px bg-slate-200 my-0.5"></div>
+      <button onclick="zoomCamera(0.82)" title="Zoom In" class="kid-btn w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-xl">+</button>
+      <button onclick="zoomCamera(1.22)" title="Zoom Out" class="kid-btn w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-xl">−</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTEXT PANEL: Tool Controls for Selected Shape(s) OR Helper Tip -->
+  <section class="fixed bottom-3 left-[120px] sm:left-[140px] right-3 z-20 pointer-events-none flex justify-center">
+    
+    <!-- Friendly Helper Pill when nothing is selected -->
+    <div id="helper-toast" class="pointer-events-auto bg-white/95 backdrop-blur-md px-5 py-3.5 rounded-2xl shadow-xl border border-slate-200/80 flex items-center gap-3 max-w-xl">
+      <span class="text-2xl">✨</span>
+      <p id="helper-text" class="text-sm sm:text-base font-bold text-slate-700">
+        Tap a shape on the left to place it, or <span class="text-blue-600">drag it onto any side</span> of another shape!
+      </p>
+    </div>
+
+    <!-- Active Object Inspector Panel (Appears when 1+ shapes are selected) -->
+    <div id="inspector-panel" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-slate-200/90 p-3 sm:p-4 w-full max-w-3xl">
+      
+      <!-- Top Row: Selected Shape Title, Solid/Hole Toggle, Color Palette, Group/Merge, Copy & Delete -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="selected-shape-badge" class="px-3 py-1 rounded-xl bg-blue-100 text-blue-800 font-display font-bold text-sm sm:text-base">Cube</span>
+          
+          <!-- Solid vs Hole Toggle Button -->
+          <button id="btn-toggle-hole" onclick="toggleHoleSelected()" class="kid-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-xs sm:text-sm border-2 border-slate-300">
+            <span id="hole-indicator-dot" class="w-3.5 h-3.5 rounded-full bg-rose-400 border border-slate-500"></span>
+            <span id="hole-btn-label">Solid</span>
+          </button>
+
+          <!-- Color Swatches -->
+          <div id="color-palette" class="flex items-center gap-1.5 flex-wrap">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Group, Ungroup, Merge/Cut (AND), Duplicate & Delete Buttons -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btn-merge-and" onclick="mergeOrCutSelected()" title="Merge Solids & Cut Holes (AND)" class="hidden kid-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-display font-bold text-xs sm:text-sm min-h-[44px] shadow-md shadow-amber-500/25">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>
+            </svg>
+            <span id="btn-merge-label">Merge / Cut</span>
+          </button>
+
+          <button id="btn-group" onclick="groupSelected()" title="Group Selected Shapes" class="hidden kid-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-xs sm:text-sm min-h-[44px] shadow-md shadow-emerald-600/25">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="4 2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/>
+            </svg>
+            <span>Group</span>
+          </button>
+
+          <button id="btn-ungroup" onclick="ungroupSelected()" title="Ungroup Shapes" class="hidden kid-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-800 font-display font-bold text-xs sm:text-sm min-h-[44px]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M14 5h5v5"/><path d="M10 19H5v-5"/>
+            </svg>
+            <span>Ungroup</span>
+          </button>
+
+          <button onclick="duplicateSelected()" class="kid-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm min-h-[44px]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span class="hidden sm:inline">Copy</span>
+          </button>
+
+          <button onclick="deleteSelected()" class="kid-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs sm:text-sm min-h-[44px]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+            <span class="hidden sm:inline">Delete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE-SPECIFIC CONTROLS AREA -->
+      <!-- 1. MOVE MODE CONTROLS -->
+      <div id="controls-move" class="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-slate-600 text-sm font-bold">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-600">↔️</span>
+          <span>Drag the <span class="text-rose-600">Red</span>, <span class="text-emerald-600">Green</span>, or <span class="text-blue-600">Blue</span> arrows!</span>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button id="btn-nudge-down" onclick="nudgeHeight(-1)" class="kid-btn px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-display font-bold text-slate-700 text-sm min-h-[48px]">
+            ↓ Down
+          </button>
+          <button onclick="dropToFloor()" class="kid-btn px-3.5 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 font-display font-bold text-emerald-800 text-sm min-h-[48px]">
+            ⬇ Floor
+          </button>
+          <button id="btn-nudge-up" onclick="nudgeHeight(1)" class="kid-btn px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-display font-bold text-slate-700 text-sm min-h-[48px]">
+            ↑ Up
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. RESIZE MODE CONTROLS -->
+      <div id="controls-resize" class="hidden pt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Width (X) -->
+        <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-rose-600">Width (Left-Right)</span>
+            <span id="val-scale-x" class="text-xs font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border">2.0</span>
+          </div>
+          <input id="slider-scale-x" type="range" min="0.2" max="8" step="0.5" value="2" oninput="onSliderScale('x', this.value)" class="kid-slider">
+        </div>
+
+        <!-- Height (Y) -->
+        <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Height (Tall)</span>
+            <span id="val-scale-y" class="text-xs font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border">2.0</span>
+          </div>
+          <input id="slider-scale-y" type="range" min="0.2" max="8" step="0.5" value="2" oninput="onSliderScale('y', this.value)" class="kid-slider">
+        </div>
+
+        <!-- Depth (Z) -->
+        <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Depth (Front-Back)</span>
+            <span id="val-scale-z" class="text-xs font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border">2.0</span>
+          </div>
+          <input id="slider-scale-z" type="range" min="0.2" max="8" step="0.5" value="2" oninput="onSliderScale('z', this.value)" class="kid-slider">
+        </div>
+      </div>
+
+      <!-- 3. ROTATE MODE CONTROLS -->
+      <div id="controls-rotate" class="hidden pt-3 grid grid-cols-3 gap-2.5">
+        <!-- Spin (Y Axis) -->
+        <div class="bg-slate-50 p-2 rounded-2xl border border-slate-200/70 flex flex-col items-center">
+          <span class="text-xs font-extrabold uppercase text-emerald-600 mb-1.5">Spin ↻</span>
+          <div class="flex items-center gap-1.5 w-full">
+            <button onclick="rotateSelected('y', -15)" class="kid-btn flex-1 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-display font-bold text-slate-700 text-sm min-h-[46px]">-15°</button>
+            <button onclick="rotateSelected('y', 15)" class="kid-btn flex-1 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-display font-bold text-slate-700 text-sm min-h-[46px]">+15°</button>
+          </div>
+        </div>
+
+        <!-- Tilt Front/Back (X Axis) -->
+        <div class="bg-slate-50 p-2 rounded-2xl border border-slate-200/70 flex flex-col items-center">
+          <span class="text-xs font-extrabold uppercase text-rose-600 mb-1.5">Tilt ↕</span>
+          <div class="flex items-center gap-1.5 w-full">
+            <button onclick="rotateSelected('x', -15)" class="kid-btn flex-1 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-display font-bold text-slate-700 text-sm min-h-[46px]">-15°</button>
+            <button onclick="rotateSelected('x', 15)" class="kid-btn flex-1 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-display font-bold text-slate-700 text-sm min-h-[46px]">+15°</button>
+          </div>
+        </div>
+
+        <!-- Roll Sideways (Z Axis) -->
+        <div class="bg-slate-50 p-2 rounded-2xl border border-slate-200/70 flex flex-col items-center">
+          <span class="text-xs font-extrabold uppercase text-blue-600 mb-1.5">Roll ↔</span>
+          <div class="flex items-center gap-1.5 w-full">
+            <button onclick="rotateSelected('z', -15)" class="kid-btn flex-1 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-display font-bold text-slate-700 text-sm min-h-[46px]">-15°</button>
+            <button onclick="rotateSelected('z', 15)" class="kid-btn flex-1 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-display font-bold text-slate-700 text-sm min-h-[46px]">+15°</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CUSTOM CLEAR CONFIRMATION MODAL (No browser alert/confirm) -->
+  <div id="clear-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border-2 border-slate-100 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-4">
+        <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        </svg>
+      </div>
+      <h3 class="font-display font-bold text-2xl text-slate-800 mb-2">Start Fresh?</h3>
+      <p class="text-slate-500 font-semibold mb-6">This will clear all shapes from the build board.</p>
+      <div class="flex gap-3">
+        <button onclick="closeClearModal()" class="kid-btn flex-1 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-display font-bold text-slate-700 text-base">Keep Building</button>
+        <button onclick="executeClearAll()" class="kid-btn flex-1 py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 font-display font-bold text-white text-base shadow-lg shadow-rose-500/30">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * KidCAD 3D — Simplified Tablet-First 3D Modeling App
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// 1. SHAPE DEFINITIONS (Matching the 9 shapes & pastel watercolor palette)
+// ----------------------------------------------------------------------------
+const SHAPE_DEFS = [
+  {
+    id: 'cube',
+    name: 'Cube',
+    color: '#e88b73',
+    defaultScale: [2, 2, 2],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <polygon points="32,8 54,20 32,32 10,20" fill="#f3a893" stroke="#5a4a42" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="10,20 32,32 32,56 10,44" fill="#e88b73" stroke="#5a4a42" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="54,20 32,32 32,56 54,44" fill="#d47259" stroke="#5a4a42" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`
+  },
+  {
+    id: 'cuboid',
+    name: 'Cuboid',
+    color: '#a3bfa8',
+    defaultScale: [3.5, 1.8, 2],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <polygon points="36,10 58,21 28,36 6,25" fill="#bdd4c1" stroke="#465749" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="6,25 28,36 28,53 6,42" fill="#a3bfa8" stroke="#465749" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="58,21 28,36 28,53 58,38" fill="#89a88e" stroke="#465749" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`
+  },
+  {
+    id: 'sphere',
+    name: 'Sphere',
+    color: '#b8a9cc',
+    defaultScale: [2.2, 2.2, 2.2],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <defs>
+        <radialGradient id="sphGrad" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stop-color="#e3daf0"/>
+          <stop offset="60%" stop-color="#b8a9cc"/>
+          <stop offset="100%" stop-color="#8f7ea8"/>
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="22" fill="url(#sphGrad)" stroke="#524861" stroke-width="2.2"/>
+    </svg>`
+  },
+  {
+    id: 'cylinder',
+    name: 'Cylinder',
+    color: '#e8a26b',
+    defaultScale: [2, 2.6, 2],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <path d="M14,18 L14,46 A18,7 0 0,0 50,46 L50,18 Z" fill="#e8a26b" stroke="#5c4738" stroke-width="2.2" stroke-linejoin="round"/>
+      <ellipse cx="32" cy="18" rx="18" ry="7" fill="#f5be93" stroke="#5c4738" stroke-width="2.2"/>
+    </svg>`
+  },
+  {
+    id: 'cone',
+    name: 'Cone',
+    color: '#e57e68',
+    defaultScale: [2.2, 2.8, 2.2],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <path d="M32,8 L12,48 A20,7 0 0,0 52,48 Z" fill="#e57e68" stroke="#5c3f38" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`
+  },
+  {
+    id: 'pyramid',
+    name: 'Pyramid',
+    color: '#9db89e',
+    defaultScale: [2.4, 2.6, 2.4],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <polygon points="32,8 10,44 34,54" fill="#b3ccb4" stroke="#455446" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="32,8 34,54 54,42" fill="#89a68a" stroke="#455446" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`
+  },
+  {
+    id: 'prism',
+    name: 'Prism',
+    color: '#b8a6c9',
+    defaultScale: [2.2, 1.8, 3.2],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <polygon points="18,22 6,46 30,52" fill="#cbbbe0" stroke="#4f4659" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="18,22 46,12 58,36 30,52" fill="#a894bd" stroke="#4f4659" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`
+  },
+  {
+    id: 'hemisphere',
+    name: 'Dome',
+    color: '#95b8d1',
+    defaultScale: [2.4, 1.4, 2.4],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <path d="M10,42 A22,22 0 0,1 54,42 A22,6 0 0,1 10,42 Z" fill="#95b8d1" stroke="#3f5261" stroke-width="2.2" stroke-linejoin="round"/>
+      <ellipse cx="32" cy="42" rx="22" ry="5.5" fill="#7da3bf" stroke="#3f5261" stroke-width="1.8"/>
+    </svg>`
+  },
+  {
+    id: 'torus',
+    name: 'Torus',
+    color: '#e89d6b',
+    defaultScale: [2.4, 1.0, 2.4],
+    svg: `<svg viewBox="0 0 64 64" class="w-11 h-11">
+      <ellipse cx="32" cy="34" rx="22" ry="13" fill="#e89d6b" stroke="#5c4536" stroke-width="2.2"/>
+      <ellipse cx="32" cy="32" rx="9" ry="4.5" fill="#f4f7fb" stroke="#5c4536" stroke-width="2.2"/>
+    </svg>`
+  }
+];
+
+const PALETTE_COLORS = [
+  '#e88b73', // Terracotta Coral
+  '#a3bfa8', // Sage Green
+  '#b8a9cc', // Soft Lavender
+  '#e8a26b', // Warm Peach
+  '#95b8d1', // Sky Blue
+  '#f4d06f', // Sunny Yellow
+  '#f28482', // Watermelon Pink
+  '#ffffff', // Cloud White
+  '#475569'  // Slate Charcoal
+];
+
+// ----------------------------------------------------------------------------
+// 2. GLOBAL APPLICATION STATE
+// ----------------------------------------------------------------------------
+let scene, camera, renderer, controls;
+let buildPlateMesh, gridHelper;
+let raycaster = new THREE.Raycaster();
+let pointerNDC = new THREE.Vector2();
+
+let objects = []; // Array of user-created 3D shape groups
+let selectedObjects = []; // Array of currently selected top-level objects
+let selectedObject = null; // Primary active selected object
+let currentMode = 'move'; // 'move' | 'resize' | 'rotate'
+let fineControlEnabled = false;
+let multiSelectMode = false;
+let holeStripeTexture = null;
+
+// Dragging & Gizmo State
+let isDraggingFromSidebar = false;
+let sidebarDragShapeDef = null;
+let sidebarGhostMesh = null;
+
+let isDraggingGizmo = false;
+let activeGizmoHandle = null;
+let gizmoDragStart = new THREE.Vector3();
+let gizmoInitialPos = new THREE.Vector3();
+let gizmoInitialPositions = [];
+let gizmoInitialScale = new THREE.Vector3();
+let gizmoInitialRot = new THREE.Euler();
+let gizmoStartAngle = 0;
+
+// Snap Target Visual Ring (shown on surfaces when dragging from library)
+let snapTargetIndicator = null;
+
+// Gizmo Groups (Move Arrows, Resize Handles, Rotate Rings)
+let moveGizmoGroup = new THREE.Group();
+let resizeGizmoGroup = new THREE.Group();
+let rotateGizmoGroup = new THREE.Group();
+let gizmoHandles = [];
+
+// Undo / Redo History Stack
+let historyStack = [];
+let historyIndex = -1;
+
+// ----------------------------------------------------------------------------
+// 3. INITIALIZATION
+// ----------------------------------------------------------------------------
+window.onload = function () {
+  initHoleStripeTexture();
+  initScene();
+  buildShapeLibraryUI();
+  buildColorPaletteUI();
+  buildAllGizmos();
+  setupCanvasPointerEvents();
+
+  // Starter sample: place a friendly Cube on the board so kids can start immediately
+  const starterCube = createShapeObject('cube', {
+    position: [0, 1, 0],
+    scale: [2, 2, 2],
+    rotation: [0, 0, 0],
+    color: '#e88b73'
+  });
+  addObjectToScene(starterCube, true);
+  selectObject(starterCube);
+
+  animate();
+};
+
+function initHoleStripeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+  ctx.fillRect(0, 0, 64, 64);
+
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-16, 16);
+  ctx.lineTo(16, -16);
+  ctx.moveTo(0, 64);
+  ctx.lineTo(64, 0);
+  ctx.moveTo(48, 80);
+  ctx.lineTo(80, 48);
+  ctx.stroke();
+
+  holeStripeTexture = new THREE.CanvasTexture(canvas);
+  holeStripeTexture.wrapS = THREE.RepeatWrapping;
+  holeStripeTexture.wrapT = THREE.RepeatWrapping;
+  holeStripeTexture.repeat.set(3, 3);
+}
+
+function initScene() {
+  const container = document.getElementById('canvas-container');
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#eef4fa');
+
+  // Camera
+  camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(13, 12, 15);
+  camera.lookAt(0, 1, 0);
+
+  // Renderer
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  // OrbitControls (1-finger orbit when touching empty space, 2-finger pinch/pan)
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI / 2 - 0.03; // Prevent camera going underneath the floor
+  controls.minDistance = 5;
+  controls.maxDistance = 45;
+  controls.target.set(0, 1, 0);
+
+  // Soft Studio Lighting (matches warm watercolor illustration aesthetic)
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xdbeafe, 0.78);
+  hemiLight.position.set(0, 30, 0);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfffaf0, 0.72);
+  dirLight.position.set(14, 24, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 2048;
+  dirLight.shadow.mapSize.height = 2048;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 60;
+  const d = 16;
+  dirLight.shadow.camera.left = -d;
+  dirLight.shadow.camera.right = d;
+  dirLight.shadow.camera.top = d;
+  dirLight.shadow.camera.bottom = -d;
+  dirLight.shadow.bias = -0.0005;
+  scene.add(dirLight);
+
+  const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.35);
+  fillLight.position.set(-14, 10, -12);
+  scene.add(fillLight);
+
+  // Build Plate (Workplane)
+  const plateGeo = new THREE.BoxGeometry(24, 0.4, 24);
+  const plateMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.85,
+    metalness: 0.02
+  });
+  buildPlateMesh = new THREE.Mesh(plateGeo, plateMat);
+  buildPlateMesh.position.y = -0.2;
+  buildPlateMesh.receiveShadow = true;
+  buildPlateMesh.name = 'BuildPlate';
+  scene.add(buildPlateMesh);
+
+  // Build Plate Border Frame
+  const borderGeo = new THREE.EdgesGeometry(plateGeo);
+  const borderMat = new THREE.LineBasicMaterial({ color: 0x93c5fd, linewidth: 2 });
+  const borderLines = new THREE.LineSegments(borderGeo, borderMat);
+  buildPlateMesh.add(borderLines);
+
+  // Grid Helper on Build Plate (24x24 units, 1-unit squares)
+  gridHelper = new THREE.GridHelper(24, 24, 0x93c5fd, 0xe2e8f0);
+  gridHelper.position.y = 0.005;
+  scene.add(gridHelper);
+
+  // Snap Surface Target Ring Indicator
+  const ringGeo = new THREE.RingGeometry(0.28, 0.44, 32);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0x2563eb,
+    side: THREE.DoubleSide,
+    depthTest: false
+  });
+  snapTargetIndicator = new THREE.Mesh(ringGeo, ringMat);
+  snapTargetIndicator.visible = false;
+  snapTargetIndicator.renderOrder = 999;
+  scene.add(snapTargetIndicator);
+
+  // Add Gizmo Groups to Scene
+  scene.add(moveGizmoGroup);
+  scene.add(resizeGizmoGroup);
+  scene.add(rotateGizmoGroup);
+
+  window.addEventListener('resize', onWindowResize);
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// ----------------------------------------------------------------------------
+// 4. 3D GEOMETRY FACTORY FOR THE 9 REFERENCE SHAPES (Normalized to 1x1x1 box)
+// ----------------------------------------------------------------------------
+function buildUnitGeometry(shapeId) {
+  switch (shapeId) {
+    case 'cube':
+    case 'cuboid': {
+      return new THREE.BoxGeometry(1, 1, 1);
+    }
+    case 'sphere': {
+      return new THREE.SphereGeometry(0.5, 32, 24);
+    }
+    case 'cylinder': {
+      return new THREE.CylinderGeometry(0.5, 0.5, 1, 32);
+    }
+    case 'cone': {
+      return new THREE.ConeGeometry(0.5, 1, 32);
+    }
+    case 'pyramid': {
+      // 4-sided square pyramid aligned cleanly with X and Z axes
+      const geo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4);
+      geo.rotateY(Math.PI / 4);
+      return geo;
+    }
+    case 'prism': {
+      // Triangular prism (tent/roof prism) centered in [-0.5, 0.5]^3
+      const shape = new THREE.Shape();
+      shape.moveTo(-0.5, -0.5);
+      shape.lineTo(0.5, -0.5);
+      shape.lineTo(0, 0.5);
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 1,
+        bevelEnabled: false
+      });
+      geo.translate(0, 0, -0.5);
+      return geo;
+    }
+    case 'hemisphere': {
+      // Top dome + flat circular bottom cap, centered in [-0.5, 0.5]^3
+      const domeGeo = new THREE.SphereGeometry(0.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+      domeGeo.translate(0, -0.25, 0);
+      return domeGeo;
+    }
+    case 'torus': {
+      // Donut lying flat on XZ plane, outer diameter = 1, height = 0.36
+      const geo = new THREE.TorusGeometry(0.34, 0.16, 20, 36);
+      geo.rotateX(Math.PI / 2);
+      // Scale Y so its local height is normalized to 1.0 (consistent with scale.y)
+      geo.scale(1, 1 / 0.32, 1);
+      return geo;
+    }
+    default:
+      return new THREE.BoxGeometry(1, 1, 1);
+  }
+}
+
+function createMaterialForState(colorHex, isHole) {
+  if (isHole) {
+    return new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      map: holeStripeTexture,
+      transparent: true,
+      opacity: 0.55,
+      roughness: 0.7,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+  }
+  return new THREE.MeshStandardMaterial({
+    color: new THREE.Color(colorHex),
+    roughness: 0.72,
+    metalness: 0.04,
+    side: THREE.DoubleSide
+  });
+}
+
+function createShapeObject(shapeId, opts = {}) {
+  const def = SHAPE_DEFS.find((s) => s.id === shapeId) || SHAPE_DEFS[0];
+  const color = opts.color || def.color;
+  const isHole = !!opts.isHole;
+  const scale = opts.scale || [...def.defaultScale];
+  const position = opts.position || [0, scale[1] / 2, 0];
+  const rotation = opts.rotation || [0, 0, 0];
+
+  const group = new THREE.Group();
+  group.userData = {
+    isUserShape: true,
+    shapeId: def.id,
+    shapeName: def.name,
+    color: color,
+    isHole: isHole,
+    customTriangles: opts.customTriangles || null
+  };
+
+  let geo;
+  if (opts.customTriangles && opts.customTriangles.length > 0) {
+    geo = trianglesToBufferGeometry(opts.customTriangles);
+  } else {
+    geo = buildUnitGeometry(def.id);
+  }
+
+  const mat = createMaterialForState(color, isHole);
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !isHole;
+  mesh.receiveShadow = !isHole;
+  mesh.name = 'ShapeMesh';
+  group.add(mesh);
+
+  // Add subtle dark pencil-like edges on angular shapes (like the reference illustration!)
+  const angularShapes = ['cube', 'cuboid', 'pyramid', 'prism', 'cylinder', 'cone', 'hemisphere', 'merged'];
+  if (angularShapes.includes(def.id) || opts.customTriangles) {
+    const threshold = (def.id === 'cylinder' || def.id === 'cone' || def.id === 'hemisphere' || opts.customTriangles) ? 35 : 15;
+    const edgesGeo = new THREE.EdgesGeometry(geo, threshold);
+    const edgesMat = new THREE.LineBasicMaterial({
+      color: isHole ? 0x64748b : 0x4a443f,
+      transparent: true,
+      opacity: isHole ? 0.55 : 0.35
+    });
+    const edges = new THREE.LineSegments(edgesGeo, edgesMat);
+    edges.name = 'Outline';
+    group.add(edges);
+  }
+
+  // Selection Bounding Wireframe (shown when selected)
+  const selBoxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03, 1.03, 1.03));
+  const selBoxMat = new THREE.LineBasicMaterial({ color: 0x2563eb });
+  const selBox = new THREE.LineSegments(selBoxGeo, selBoxMat);
+  selBox.name = 'SelectionBox';
+  selBox.visible = false;
+  group.add(selBox);
+
+  group.position.set(position[0], position[1], position[2]);
+  group.scale.set(scale[0], scale[1], scale[2]);
+  group.rotation.set(rotation[0], rotation[1], rotation[2]);
+
+  return group;
+}
+
+function addObjectToScene(obj, recordHistory = true) {
+  scene.add(obj);
+  objects.push(obj);
+  if (recordHistory) saveState();
+}
+
+function removeObjectFromScene(obj, recordHistory = true) {
+  scene.remove(obj);
+  objects = objects.filter((o) => o !== obj);
+  selectedObjects = selectedObjects.filter((o) => o !== obj);
+  if (selectedObject === obj) {
+    selectedObject = selectedObjects[selectedObjects.length - 1] || null;
+  }
+  if (recordHistory) saveState();
+}
+
+// ----------------------------------------------------------------------------
+// 5. SIDEBAR SHAPE LIBRARY (Tap to Add OR Drag onto Sides of Objects)
+// ----------------------------------------------------------------------------
+function buildShapeLibraryUI() {
+  const list = document.getElementById('shape-library-list');
+  list.innerHTML = '';
+
+  SHAPE_DEFS.forEach((shape) => {
+    const item = document.createElement('div');
+    item.className = 'kid-btn cursor-grab active:cursor-grabbing flex flex-col items-center justify-center p-2 rounded-2xl bg-slate-50 hover:bg-blue-50/80 border-2 border-slate-200/70 hover:border-blue-300 transition-colors';
+    item.innerHTML = `
+      ${shape.svg}
+      <span class="font-display font-semibold text-xs text-slate-700 mt-1 text-center leading-tight">${shape.name}</span>
+    `;
+
+    // Pointer Events for Tap-to-Place OR Drag-to-Snap onto Object Sides
+    item.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startSidebarDrag(e, shape);
+    });
+
+    list.appendChild(item);
+  });
+}
+
+function startSidebarDrag(e, shapeDef) {
+  isDraggingFromSidebar = true;
+  sidebarDragShapeDef = shapeDef;
+  controls.enabled = false;
+
+  const startX = e.clientX;
+  const startY = e.clientY;
+  let hasMovedOutOfSidebar = false;
+
+  // Show floating HTML pill
+  const ghost = document.getElementById('drag-ghost');
+  document.getElementById('drag-ghost-icon').innerHTML = shapeDef.svg;
+  document.getElementById('drag-ghost-label').textContent = shapeDef.name;
+  ghost.style.left = `${startX}px`;
+  ghost.style.top = `${startY}px`;
+  ghost.classList.remove('hidden');
+
+  // Create translucent 3D preview ghost mesh
+  sidebarGhostMesh = createShapeObject(shapeDef.id, {
+    color: shapeDef.color,
+    scale: [...shapeDef.defaultScale]
+  });
+  sidebarGhostMesh.traverse((child) => {
+    if (child.isMesh) {
+      child.material = child.material.clone();
+      child.material.transparent = true;
+      child.material.opacity = 0.65;
+      child.castShadow = false;
+    }
+  });
+  sidebarGhostMesh.visible = false;
+  scene.add(sidebarGhostMesh);
+
+  const onPointerMove = (moveEvent) => {
+    const cx = moveEvent.clientX;
+    const cy = moveEvent.clientY;
+    ghost.style.left = `${cx}px`;
+    ghost.style.top = `${cy}px`;
+
+    // Check if finger/cursor moved past sidebar (> 130px from left)
+    if (cx > 130) {
+      hasMovedOutOfSidebar = true;
+      ghost.classList.add('opacity-40');
+      updateSidebarGhostPlacement(cx, cy);
+    } else {
+      ghost.classList.remove('opacity-40');
+      sidebarGhostMesh.visible = false;
+      snapTargetIndicator.visible = false;
+    }
+  };
+
+  const onPointerUp = (upEvent) => {
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+
+    ghost.classList.add('hidden');
+    ghost.classList.remove('opacity-40');
+    snapTargetIndicator.visible = false;
+
+    const dist = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY);
+
+    if (!hasMovedOutOfSidebar && dist < 18) {
+      // User TAPPED the shape in the library -> place cleanly in an open spot on board!
+      placeShapeAutomatically(shapeDef);
+    } else if (sidebarGhostMesh && sidebarGhostMesh.visible) {
+      // User DRAGGED onto build plate or onto the side/top of another object!
+      const newObj = createShapeObject(shapeDef.id, {
+        position: [
+          sidebarGhostMesh.position.x,
+          sidebarGhostMesh.position.y,
+          sidebarGhostMesh.position.z
+        ],
+        scale: [...shapeDef.defaultScale],
+        rotation: [0, 0, 0],
+        color: shapeDef.color
+      });
+      addObjectToScene(newObj, true);
+      selectObject(newObj);
+    }
+
+    if (sidebarGhostMesh) {
+      scene.remove(sidebarGhostMesh);
+      sidebarGhostMesh = null;
+    }
+
+    isDraggingFromSidebar = false;
+    sidebarDragShapeDef = null;
+    controls.enabled = true;
+  };
+
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+}
+
+function getAllPickableMeshes(excludeList = []) {
+  const meshes = [];
+  objects.forEach((rootObj) => {
+    if (excludeList.includes(rootObj)) return;
+    rootObj.traverse((child) => {
+      if (child.isMesh && child.name === 'ShapeMesh') {
+        meshes.push(child);
+      }
+    });
+  });
+  return meshes;
+}
+
+function findTopLevelObject(meshOrGroup) {
+  let curr = meshOrGroup;
+  while (curr) {
+    if (objects.includes(curr)) return curr;
+    curr = curr.parent;
+  }
+  return null;
+}
+
+function updateSidebarGhostPlacement(clientX, clientY) {
+  updatePointerNDC(clientX, clientY);
+  raycaster.setFromCamera(pointerNDC, camera);
+
+  // Raycast against existing user shapes AND the build plate
+  const targets = [...getAllPickableMeshes(), buildPlateMesh];
+  const hits = raycaster.intersectObjects(targets, false);
+
+  if (hits.length > 0) {
+    const hit = hits[0];
+    const snappedPos = computeSnappedPosition(hit, sidebarGhostMesh.scale);
+    sidebarGhostMesh.position.copy(snappedPos);
+    sidebarGhostMesh.visible = true;
+
+    // Show visual blue target ring on the exact surface face where it will stick
+    if (hit.face) {
+      const worldNormal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      snapTargetIndicator.position.copy(hit.point).addScaledVector(worldNormal, 0.02);
+      snapTargetIndicator.lookAt(snapTargetIndicator.position.clone().add(worldNormal));
+      snapTargetIndicator.visible = true;
+    }
+  } else {
+    sidebarGhostMesh.visible = false;
+    snapTargetIndicator.visible = false;
+  }
+}
+
+function placeShapeAutomatically(shapeDef) {
+  const scale = [...shapeDef.defaultScale];
+  // Find a non-overlapping spot near center
+  const candidateOffsets = [
+    [0, 0], [3, 0], [-3, 0], [0, 3], [0, -3],
+    [3, 3], [-3, 3], [3, -3], [-3, -3], [6, 0], [-6, 0]
+  ];
+
+  let chosenXZ = [0, 0];
+  for (const [cx, cz] of candidateOffsets) {
+    const occupied = objects.some((obj) => {
+      return Math.abs(obj.position.x - cx) < 2.2 && Math.abs(obj.position.z - cz) < 2.2 && obj.position.y < 3;
+    });
+    if (!occupied) {
+      chosenXZ = [cx, cz];
+      break;
+    }
+  }
+
+  const newObj = createShapeObject(shapeDef.id, {
+    position: [chosenXZ[0], scale[1] / 2, chosenXZ[1]],
+    scale: scale,
+    rotation: [0, 0, 0],
+    color: shapeDef.color
+  });
+  addObjectToScene(newObj, true);
+  selectObject(newObj);
+}
+
+// ----------------------------------------------------------------------------
+// 6. SURFACE MAGNET SNAPPING (Used ONLY when dragging from the Shape Library)
+// ----------------------------------------------------------------------------
+function computeSnappedPosition(hit, movingScale) {
+  const point = hit.point.clone();
+
+  if (!hit.face) {
+    return new THREE.Vector3(
+      Math.round(point.x * 2) / 2,
+      movingScale.y / 2,
+      Math.round(point.z * 2) / 2
+    );
+  }
+
+  // Convert face normal from local space to world space
+  const normalMatrix = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld);
+  const worldNormal = hit.face.normal.clone().applyMatrix3(normalMatrix).normalize();
+
+  // If hitting the Build Plate (floor)
+  if (hit.object === buildPlateMesh || hit.object.name === 'BuildPlate') {
+    const snapX = Math.round(point.x * 2) / 2;
+    const snapZ = Math.round(point.z * 2) / 2;
+    return new THREE.Vector3(snapX, movingScale.y / 2, snapZ);
+  }
+
+  // Hitting another 3D shape: stick flush along the face normal!
+  // Determine half-extent of the moving shape along the surface normal
+  const absNx = Math.abs(worldNormal.x);
+  const absNy = Math.abs(worldNormal.y);
+  const absNz = Math.abs(worldNormal.z);
+
+  const offsetDist =
+    (movingScale.x / 2) * absNx +
+    (movingScale.y / 2) * absNy +
+    (movingScale.z / 2) * absNz;
+
+  const targetPos = point.clone().addScaledVector(worldNormal, offsetDist);
+
+  // Snap tangent coordinates slightly to 0.25 grid for neat alignment,
+  // while keeping the normal axis flush against the surface!
+  if (absNy > 0.7) {
+    // Sticking on TOP or BOTTOM of another object
+    targetPos.x = Math.round(targetPos.x * 4) / 4;
+    targetPos.z = Math.round(targetPos.z * 4) / 4;
+  } else if (absNx > 0.7) {
+    // Sticking on LEFT or RIGHT side of another object
+    targetPos.z = Math.round(targetPos.z * 4) / 4;
+    // Keep bottom resting on floor if close to floor
+    if (Math.abs(targetPos.y - movingScale.y / 2) < 0.35) {
+      targetPos.y = movingScale.y / 2;
+    } else {
+      targetPos.y = Math.round(targetPos.y * 4) / 4;
+    }
+  } else if (absNz > 0.7) {
+    // Sticking on FRONT or BACK side of another object
+    targetPos.x = Math.round(targetPos.x * 4) / 4;
+    if (Math.abs(targetPos.y - movingScale.y / 2) < 0.35) {
+      targetPos.y = movingScale.y / 2;
+    } else {
+      targetPos.y = Math.round(targetPos.y * 4) / 4;
+    }
+  }
+
+  // Prevent sinking below floor (y = 0)
+  if (targetPos.y < movingScale.y / 2) {
+    targetPos.y = movingScale.y / 2;
+  }
+
+  return targetPos;
+}
+
+// ----------------------------------------------------------------------------
+// 7. SEPARATED TOOL MODES (MOVE, RESIZE, ROTATE) & 3D GIZMO HANDLES
+// ----------------------------------------------------------------------------
+function buildAllGizmos() {
+  buildMoveGizmo();
+  buildResizeGizmo();
+  buildRotateGizmo();
+}
+
+function createMoveArrowHandle(axis, dirSign, colorHex) {
+  const arrowGroup = new THREE.Group();
+
+  // Visible chunky shaft + cone tip
+  const shaftGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.9, 16);
+  const tipGeo = new THREE.ConeGeometry(0.24, 0.48, 20);
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex, depthTest: false });
+
+  const shaft = new THREE.Mesh(shaftGeo, mat);
+  shaft.position.y = 0.45;
+  shaft.renderOrder = 998;
+
+  const tip = new THREE.Mesh(tipGeo, mat);
+  tip.position.y = 1.1;
+  tip.renderOrder = 998;
+
+  arrowGroup.add(shaft, tip);
+
+  // Invisible larger touch target for tablet fingers
+  const hitGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.5, 12);
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+  hitMesh.position.y = 0.75;
+  hitMesh.userData = {
+    gizmoType: 'move',
+    axis,
+    dirSign
+  };
+  arrowGroup.add(hitMesh);
+  gizmoHandles.push(hitMesh);
+
+  // Orient arrow along its axis and direction
+  if (axis === 'x') {
+    arrowGroup.rotation.z = dirSign > 0 ? -Math.PI / 2 : Math.PI / 2;
+  } else if (axis === 'y') {
+    if (dirSign < 0) arrowGroup.rotation.z = Math.PI;
+  } else if (axis === 'z') {
+    arrowGroup.rotation.x = dirSign > 0 ? Math.PI / 2 : -Math.PI / 2;
+  }
+
+  return arrowGroup;
+}
+
+function getSelectionBoundingBox() {
+  const box = new THREE.Box3();
+  if (selectedObjects.length === 0) return box;
+  selectedObjects.forEach((obj) => {
+    obj.updateMatrixWorld(true);
+    box.expandByObject(obj);
+  });
+  return box;
+}
+
+function buildMoveGizmo() {
+  moveGizmoGroup.clear();
+
+  // 6 Directional Arrows: Red (X Left/Right), Green (Y Up/Down), Blue (Z Front/Back)
+  const specs = [
+    { axis: 'x', dirSign: 1, color: 0xef4444, name: 'move_x_pos' },
+    { axis: 'x', dirSign: -1, color: 0xef4444, name: 'move_x_neg' },
+    { axis: 'y', dirSign: 1, color: 0x10b981, name: 'move_y_pos' },
+    { axis: 'y', dirSign: -1, color: 0x10b981, name: 'move_y_neg' },
+    { axis: 'z', dirSign: 1, color: 0x3b82f6, name: 'move_z_pos' },
+    { axis: 'z', dirSign: -1, color: 0x3b82f6, name: 'move_z_neg' }
+  ];
+
+  specs.forEach((s) => {
+    const arrow = createMoveArrowHandle(s.axis, s.dirSign, s.color);
+    arrow.name = s.name;
+    moveGizmoGroup.add(arrow);
+  });
+
+  moveGizmoGroup.visible = false;
+}
+
+function buildResizeGizmo() {
+  resizeGizmoGroup.clear();
+
+  const handleSpecs = [
+    { name: 'x_pos', axis: 'x', dir: [1, 0, 0], color: 0xef4444 },
+    { name: 'x_neg', axis: 'x', dir: [-1, 0, 0], color: 0xef4444 },
+    { name: 'y_pos', axis: 'y', dir: [0, 1, 0], color: 0x10b981 },
+    { name: 'z_pos', axis: 'z', dir: [0, 0, 1], color: 0x3b82f6 },
+    { name: 'z_neg', axis: 'z', dir: [0, 0, -1], color: 0x3b82f6 },
+    { name: 'uniform', axis: 'all', dir: [1, 1, 1], color: 0xf59e0b }
+  ];
+
+  handleSpecs.forEach((spec) => {
+    // Visible chunky sphere handle
+    const visGeo = new THREE.SphereGeometry(0.24, 20, 20);
+    const visMat = new THREE.MeshBasicMaterial({ color: spec.color, depthTest: false });
+    const visMesh = new THREE.Mesh(visGeo, visMat);
+    visMesh.renderOrder = 999;
+
+    // White border ring around handle for high contrast
+    const ringGeo = new THREE.RingGeometry(0.25, 0.31, 24);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    visMesh.add(ringMesh);
+
+    // Larger invisible hit target for easy tablet touch
+    const hitGeo = new THREE.SphereGeometry(0.55, 12, 12);
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+    hitMesh.userData = {
+      gizmoType: 'resize',
+      handleName: spec.name,
+      axis: spec.axis,
+      dir: new THREE.Vector3(...spec.dir)
+    };
+    visMesh.add(hitMesh);
+
+    visMesh.userData.dir = new THREE.Vector3(...spec.dir);
+    visMesh.userData.isCorner = spec.axis === 'all';
+    resizeGizmoGroup.add(visMesh);
+    gizmoHandles.push(hitMesh);
+  });
+
+  resizeGizmoGroup.visible = false;
+}
+
+function createLabelSprite(text, bgColor) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+
+  // Pill background
+  ctx.fillStyle = bgColor;
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 232, 72, 36);
+  ctx.fill();
+
+  // Crisp white outline
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  // Bold readable text
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 38px "Fredoka", "Nunito", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 50);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  const spriteMat = new THREE.SpriteMaterial({ map: texture, depthTest: false });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(1.35, 0.5, 1);
+  sprite.renderOrder = 1000;
+  return sprite;
+}
+
+function buildRotateGizmo() {
+  rotateGizmoGroup.clear();
+
+  // Helper to build a full 360° gimbal ring with front/back depth occlusion and a grab sphere + outer label
+  function makeAxisRing(axis, colorHex, labelText, labelBg, knobAngle) {
+    const holder = new THREE.Group();
+    const radius = 1.65;
+
+    // 1. Full 360° Ring — Front pass (bright when in front of object)
+    const ringGeo = new THREE.TorusGeometry(radius, 0.036, 12, 64);
+    const frontRingMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.9,
+      depthTest: true,
+      depthFunc: THREE.LessEqualDepth,
+      depthWrite: false
+    });
+    const frontRingMesh = new THREE.Mesh(ringGeo, frontRingMat);
+    frontRingMesh.renderOrder = 998;
+    holder.add(frontRingMesh);
+
+    // 1b. Back pass (faintly visible when ring passes behind object)
+    const backRingMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.14,
+      depthTest: true,
+      depthFunc: THREE.GreaterDepth,
+      depthWrite: false
+    });
+    const backRingMesh = new THREE.Mesh(ringGeo, backRingMat);
+    backRingMesh.renderOrder = 997;
+    holder.add(backRingMesh);
+
+    // 2. Curved directional arrows near the grab knob so kids see rotation direction
+    const arrowOffset = 0.34;
+    const arrowGeo = new THREE.ConeGeometry(0.11, 0.24, 14);
+    const frontArrowMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.95,
+      depthTest: true,
+      depthFunc: THREE.LessEqualDepth,
+      depthWrite: false
+    });
+    const backArrowMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.15,
+      depthTest: true,
+      depthFunc: THREE.GreaterDepth,
+      depthWrite: false
+    });
+
+    const a1 = knobAngle + arrowOffset;
+    const arrow1 = new THREE.Mesh(arrowGeo, frontArrowMat);
+    arrow1.position.set(Math.cos(a1) * radius, Math.sin(a1) * radius, 0);
+    arrow1.rotation.z = a1;
+    arrow1.renderOrder = 999;
+    holder.add(arrow1);
+
+    const arrow1Back = new THREE.Mesh(arrowGeo, backArrowMat);
+    arrow1Back.position.copy(arrow1.position);
+    arrow1Back.rotation.copy(arrow1.rotation);
+    arrow1Back.renderOrder = 997;
+    holder.add(arrow1Back);
+
+    const a2 = knobAngle - arrowOffset;
+    const arrow2 = new THREE.Mesh(arrowGeo, frontArrowMat);
+    arrow2.position.set(Math.cos(a2) * radius, Math.sin(a2) * radius, 0);
+    arrow2.rotation.z = a2 + Math.PI;
+    arrow2.renderOrder = 999;
+    holder.add(arrow2);
+
+    const arrow2Back = new THREE.Mesh(arrowGeo, backArrowMat);
+    arrow2Back.position.copy(arrow2.position);
+    arrow2Back.rotation.copy(arrow2.rotation);
+    arrow2Back.renderOrder = 997;
+    holder.add(arrow2Back);
+
+    // 3. Grab Knob Sphere on the ring (front + back passes)
+    const kx = Math.cos(knobAngle) * radius;
+    const ky = Math.sin(knobAngle) * radius;
+
+    const knobGeo = new THREE.SphereGeometry(0.2, 20, 20);
+    const frontKnobMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.98,
+      depthTest: true,
+      depthFunc: THREE.LessEqualDepth,
+      depthWrite: false
+    });
+    const knob = new THREE.Mesh(knobGeo, frontKnobMat);
+    knob.position.set(kx, ky, 0);
+    knob.renderOrder = 999;
+    holder.add(knob);
+
+    const backKnobMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.18,
+      depthTest: true,
+      depthFunc: THREE.GreaterDepth,
+      depthWrite: false
+    });
+    const knobBack = new THREE.Mesh(knobGeo, backKnobMat);
+    knobBack.position.set(kx, ky, 0);
+    knobBack.renderOrder = 997;
+    holder.add(knobBack);
+
+    // 4. Floating Label Badge spaced clearly outward outside the knob
+    const labelDist = radius + 0.85;
+    const labelSprite = createLabelSprite(labelText, labelBg);
+    labelSprite.position.set(Math.cos(knobAngle) * labelDist, Math.sin(knobAngle) * labelDist, 0);
+    holder.add(labelSprite);
+
+    // 5. Full 360° Invisible Touch Hit Torus (with wide tube radius for tablet fingers)
+    const hitTorusGeo = new THREE.TorusGeometry(radius, 0.34, 8, 36);
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const hitTorus = new THREE.Mesh(hitTorusGeo, hitMat);
+    hitTorus.userData = { gizmoType: 'rotate', axis };
+    holder.add(hitTorus);
+    gizmoHandles.push(hitTorus);
+
+    // Orient cleanly in exact world planes:
+    if (axis === 'y') {
+      // Spin (Green): Flat horizontal circle around the middle waist of the object
+      holder.rotation.order = 'YXZ';
+      holder.rotation.x = Math.PI / 2;
+    } else if (axis === 'x') {
+      // Tilt (Red): Vertical circle in front-back YZ plane
+      holder.rotation.order = 'XYZ';
+      holder.rotation.y = Math.PI / 2;
+    } else if (axis === 'z') {
+      // Roll (Blue): Vertical circle in left-right XY plane
+      holder.rotation.order = 'XYZ';
+    }
+
+    return holder;
+  }
+
+  // Green (Y) = Spin horizontally in the middle (knob at front-right)
+  rotateGizmoGroup.add(makeAxisRing('y', 0x10b981, 'Spin ↻', '#059669', Math.PI * 0.25));
+  // Red (X) = Tilt front/back (knob on front-upper side)
+  rotateGizmoGroup.add(makeAxisRing('x', 0xef4444, 'Tilt ↕', '#dc2626', Math.PI * 0.65));
+  // Blue (Z) = Roll sideways (knob on upper-right side)
+  rotateGizmoGroup.add(makeAxisRing('z', 0x3b82f6, 'Roll ↔', '#2563eb', Math.PI * 0.35));
+
+  rotateGizmoGroup.visible = false;
+}
+
+function updateGizmoTransforms() {
+  if (!selectedObject || selectedObjects.length === 0) {
+    moveGizmoGroup.visible = false;
+    resizeGizmoGroup.visible = false;
+    rotateGizmoGroup.visible = false;
+    return;
+  }
+
+  const box = getSelectionBoundingBox();
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+
+  moveGizmoGroup.visible = currentMode === 'move';
+  resizeGizmoGroup.visible = currentMode === 'resize';
+  rotateGizmoGroup.visible = currentMode === 'rotate';
+
+  // Position Move Arrows at the center of the combined selection bounding box
+  if (currentMode === 'move') {
+    moveGizmoGroup.position.copy(center);
+    const pad = 0.2;
+    moveGizmoGroup.children.forEach((arrow) => {
+      if (arrow.name === 'move_x_pos') arrow.position.set(size.x / 2 + pad, 0, 0);
+      if (arrow.name === 'move_x_neg') arrow.position.set(-size.x / 2 - pad, 0, 0);
+      if (arrow.name === 'move_y_pos') arrow.position.set(0, size.y / 2 + pad, 0);
+      if (arrow.name === 'move_y_neg') arrow.position.set(0, -size.y / 2 - pad, 0);
+      if (arrow.name === 'move_z_pos') arrow.position.set(0, 0, size.z / 2 + pad);
+      if (arrow.name === 'move_z_neg') arrow.position.set(0, 0, -size.z / 2 - pad);
+    });
+  }
+
+  // Position Resize Handles around the combined selection bounding box
+  if (currentMode === 'resize') {
+    resizeGizmoGroup.position.copy(center);
+    resizeGizmoGroup.children.forEach((handleMesh) => {
+      const d = handleMesh.userData.dir;
+      const pad = 0.35;
+      handleMesh.position.set(
+        d.x * (size.x / 2 + pad),
+        d.y * (size.y / 2 + pad),
+        d.z * (size.z / 2 + pad)
+      );
+      handleMesh.children[0].lookAt(camera.position);
+    });
+  }
+
+  // Position Rotate Rings centered around the combined selection bounding box
+  if (currentMode === 'rotate') {
+    rotateGizmoGroup.position.copy(center);
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const ringScale = Math.max(0.95, maxDim * 0.45);
+    rotateGizmoGroup.scale.set(ringScale, ringScale, ringScale);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 8. CANVAS POINTER INTERACTION (Select, Gizmo Drag, Orbit Camera)
+// ----------------------------------------------------------------------------
+function updatePointerNDC(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function setupCanvasPointerEvents() {
+  const dom = renderer.domElement;
+  let activePointerId = null;
+
+  dom.addEventListener('pointerdown', (e) => {
+    if (isDraggingFromSidebar) return;
+
+    updatePointerNDC(e.clientX, e.clientY);
+    raycaster.setFromCamera(pointerNDC, camera);
+
+    const shapeMeshes = getAllPickableMeshes();
+    const shapeHits = raycaster.intersectObjects(shapeMeshes, false);
+    const hitRoot = shapeHits.length > 0 ? findTopLevelObject(shapeHits[0].object) : null;
+
+    // In Multi-Select mode (or Shift+Tap), tapping any unselected shape immediately adds it
+    // without being blocked by invisible gizmo hit-zones!
+    if ((e.shiftKey || multiSelectMode) && hitRoot && !selectedObjects.includes(hitRoot)) {
+      toggleObjectInSelection(hitRoot);
+      return;
+    }
+
+    // 1. Check Gizmo Handles first (if an object is selected)
+    if (selectedObject) {
+      const visibleHandles = gizmoHandles.filter((h) => {
+        if (currentMode === 'move') return h.userData.gizmoType === 'move';
+        if (currentMode === 'resize') return h.userData.gizmoType === 'resize';
+        if (currentMode === 'rotate') return h.userData.gizmoType === 'rotate';
+        return false;
+      });
+
+      const handleHits = raycaster.intersectObjects(visibleHandles, false);
+      if (handleHits.length > 0) {
+        isDraggingGizmo = true;
+        activeGizmoHandle = handleHits[0].object.userData;
+        controls.enabled = false;
+        gizmoDragStart.copy(handleHits[0].point);
+        gizmoInitialPos.copy(selectedObject.position);
+        gizmoInitialPositions = selectedObjects.map((obj) => ({
+          obj,
+          pos: obj.position.clone()
+        }));
+        gizmoInitialScale.copy(selectedObject.scale);
+        gizmoInitialRot.copy(selectedObject.rotation);
+
+        const boxCenter = new THREE.Vector3();
+        getSelectionBoundingBox().getCenter(boxCenter);
+        const relPt = handleHits[0].point.clone().sub(boxCenter);
+        if (activeGizmoHandle.axis === 'y') {
+          gizmoStartAngle = Math.atan2(relPt.z, relPt.x);
+        } else if (activeGizmoHandle.axis === 'x') {
+          gizmoStartAngle = Math.atan2(relPt.z, relPt.y);
+        } else if (activeGizmoHandle.axis === 'z') {
+          gizmoStartAngle = Math.atan2(relPt.y, relPt.x);
+        }
+
+        activePointerId = e.pointerId;
+        if (dom.setPointerCapture) {
+          try { dom.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        return;
+      }
+    }
+
+    // 2. Check if user tapped/clicked a 3D Shape on the board
+    if (hitRoot) {
+      if (e.shiftKey || multiSelectMode) {
+        toggleObjectInSelection(hitRoot);
+      } else {
+        selectObject(hitRoot);
+      }
+      return;
+    }
+
+    // 3. Otherwise, user tapped empty board/sky -> deselect object & let OrbitControls rotate camera!
+    if (selectedObject) {
+      selectObject(null);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (isDraggingFromSidebar) return;
+    if (!isDraggingGizmo || !selectedObject) return;
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
+    updatePointerNDC(e.clientX, e.clientY);
+    raycaster.setFromCamera(pointerNDC, camera);
+
+    if (activeGizmoHandle.gizmoType === 'move') {
+      handleGizmoMoveDrag();
+    } else if (activeGizmoHandle.gizmoType === 'resize') {
+      handleGizmoResizeDrag();
+    } else if (activeGizmoHandle.gizmoType === 'rotate') {
+      handleGizmoRotateDrag();
+    }
+  });
+
+  const endPointerInteraction = (e) => {
+    if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) {
+      return;
+    }
+    if (activePointerId !== null && dom.releasePointerCapture) {
+      try { dom.releasePointerCapture(activePointerId); } catch (err) {}
+    }
+    activePointerId = null;
+
+    if (isDraggingGizmo) {
+      isDraggingGizmo = false;
+      activeGizmoHandle = null;
+      controls.enabled = true;
+      saveState();
+    }
+  };
+
+  window.addEventListener('pointerup', endPointerInteraction);
+  window.addEventListener('pointercancel', endPointerInteraction);
+  window.addEventListener('blur', () => {
+    activePointerId = null;
+    isDraggingGizmo = false;
+    activeGizmoHandle = null;
+    if (controls) controls.enabled = true;
+  });
+}
+
+function handleGizmoMoveDrag() {
+  const axis = activeGizmoHandle.axis;
+  const axisVec = new THREE.Vector3(
+    axis === 'x' ? 1 : 0,
+    axis === 'y' ? 1 : 0,
+    axis === 'z' ? 1 : 0
+  );
+
+  // Create a drag plane containing the movement axis and facing the camera
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  const planeNormal = new THREE.Vector3().crossVectors(axisVec, camDir).cross(axisVec).normalize();
+  if (planeNormal.lengthSq() < 0.001) {
+    planeNormal.copy(camDir).negate();
+  }
+
+  const dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(planeNormal, gizmoDragStart);
+  const intersectPt = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(dragPlane, intersectPt)) return;
+
+  const deltaVal = intersectPt[axis] - gizmoDragStart[axis];
+  const snapStep = fineControlEnabled ? 0.1 : 0.5;
+  const snappedDelta = Math.round(deltaVal / snapStep) * snapStep;
+
+  // Move all selected objects together while keeping them within the build plate & above floor
+  let clampedDelta = snappedDelta;
+  gizmoInitialPositions.forEach(({ obj, pos }) => {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const halfExtent = size[axis] / 2;
+
+    if (axis === 'y') {
+      const minDelta = halfExtent - pos.y;
+      const maxDelta = 20 - pos.y;
+      clampedDelta = THREE.MathUtils.clamp(clampedDelta, minDelta, maxDelta);
+    } else {
+      const minDelta = (-11.5 + halfExtent) - pos[axis];
+      const maxDelta = (11.5 - halfExtent) - pos[axis];
+      clampedDelta = THREE.MathUtils.clamp(clampedDelta, minDelta, maxDelta);
+    }
+  });
+
+  gizmoInitialPositions.forEach(({ obj, pos }) => {
+    obj.position[axis] = Number((pos[axis] + clampedDelta).toFixed(2));
+  });
+
+  updateGizmoTransforms();
+}
+
+function handleGizmoResizeDrag() {
+  const planeNormal = new THREE.Vector3();
+  camera.getWorldDirection(planeNormal).negate();
+  const dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(planeNormal, gizmoDragStart);
+
+  const intersectPt = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(dragPlane, intersectPt)) return;
+
+  const delta = intersectPt.clone().sub(gizmoDragStart);
+  const axis = activeGizmoHandle.axis;
+  const dir = activeGizmoHandle.dir;
+
+  const snapStep = fineControlEnabled ? 0.1 : 0.5;
+  const minScale = 0.2;
+
+  if (axis === 'all') {
+    const avgDelta = (delta.x + delta.y + delta.z) * 0.65;
+    const scaleFactor = Math.max(0.2, 1 + avgDelta / 2.5);
+    selectedObject.scale.set(
+      Math.max(minScale, Math.round(gizmoInitialScale.x * scaleFactor / snapStep) * snapStep),
+      Math.max(minScale, Math.round(gizmoInitialScale.y * scaleFactor / snapStep) * snapStep),
+      Math.max(minScale, Math.round(gizmoInitialScale.z * scaleFactor / snapStep) * snapStep)
+    );
+    // Keep base anchored at same bottom Y
+    const oldBottomY = gizmoInitialPos.y - gizmoInitialScale.y / 2;
+    selectedObject.position.y = Math.max(selectedObject.scale.y / 2, oldBottomY + selectedObject.scale.y / 2);
+  } else {
+    const projected = delta.dot(dir) * 2;
+    const rawNewScale = gizmoInitialScale[axis] + projected;
+    const newScale = THREE.MathUtils.clamp(Math.round(rawNewScale / snapStep) * snapStep, minScale, 12);
+    const scaleDiff = newScale - gizmoInitialScale[axis];
+
+    selectedObject.scale[axis] = newScale;
+    // Grow outward from the opposite side so the opposite face stays planted!
+    selectedObject.position[axis] = gizmoInitialPos[axis] + dir[axis] * (scaleDiff / 2);
+  }
+
+  syncInspectorUI();
+  updateGizmoTransforms();
+}
+
+function handleGizmoRotateDrag() {
+  const axis = activeGizmoHandle.axis;
+  const center = new THREE.Vector3();
+  getSelectionBoundingBox().getCenter(center);
+
+  const planeNormal = new THREE.Vector3(
+    axis === 'x' ? 1 : 0,
+    axis === 'y' ? 1 : 0,
+    axis === 'z' ? 1 : 0
+  );
+  const dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(planeNormal, center);
+  const intersectPt = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(dragPlane, intersectPt)) return;
+
+  const rel = intersectPt.sub(center);
+  let currAngle = 0;
+  let deltaAngle = 0;
+
+  if (axis === 'y') {
+    currAngle = Math.atan2(rel.z, rel.x);
+    deltaAngle = -(currAngle - gizmoStartAngle);
+  } else if (axis === 'x') {
+    currAngle = Math.atan2(rel.z, rel.y);
+    deltaAngle = -(currAngle - gizmoStartAngle);
+  } else if (axis === 'z') {
+    currAngle = Math.atan2(rel.y, rel.x);
+    deltaAngle = currAngle - gizmoStartAngle;
+  }
+
+  // Snap to 15-degree increments normally, or 1-degree increments in Fine mode
+  const snapDeg = fineControlEnabled ? 1 : 15;
+  const snapRad = THREE.MathUtils.degToRad(snapDeg);
+  const snappedDelta = Math.round(deltaAngle / snapRad) * snapRad;
+
+  selectedObject.rotation[axis] = gizmoInitialRot[axis] + snappedDelta;
+
+  // Ensure bottom doesn't clip below floor
+  selectedObject.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(selectedObject);
+  if (box.min.y < 0) {
+    selectedObject.position.y += -box.min.y;
+  }
+
+  updateGizmoTransforms();
+}
+
+// ----------------------------------------------------------------------------
+// 9. SELECTION, UI SYNC & SEPARATED TOOL PANEL CONTROLS
+// ----------------------------------------------------------------------------
+function toggleMultiSelectMode() {
+  multiSelectMode = !multiSelectMode;
+  const btn = document.getElementById('btn-multiselect-toggle');
+  if (multiSelectMode) {
+    btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-700', 'shadow-md');
+  } else {
+    btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+    btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-700', 'shadow-md');
+  }
+}
+
+function toggleObjectInSelection(obj) {
+  if (!obj) return;
+  if (selectedObjects.includes(obj)) {
+    selectedObjects = selectedObjects.filter((o) => o !== obj);
+  } else {
+    selectedObjects.push(obj);
+  }
+  applySelectionHighlights();
+}
+
+function selectObject(obj) {
+  isDraggingGizmo = false;
+  activeGizmoHandle = null;
+  if (controls) controls.enabled = true;
+
+  if (!obj) {
+    selectedObjects = [];
+  } else {
+    selectedObjects = [obj];
+  }
+  applySelectionHighlights();
+}
+
+function applySelectionHighlights() {
+  objects.forEach((o) => {
+    const selBox = o.getObjectByName('SelectionBox');
+    if (selBox) selBox.visible = selectedObjects.includes(o);
+  });
+
+  selectedObject = selectedObjects[selectedObjects.length - 1] || null;
+
+  const helper = document.getElementById('helper-toast');
+  const inspector = document.getElementById('inspector-panel');
+
+  if (selectedObjects.length > 0) {
+    helper.classList.add('hidden');
+    inspector.classList.remove('hidden');
+    syncInspectorUI();
+  } else {
+    helper.classList.remove('hidden');
+    inspector.classList.add('hidden');
+  }
+
+  updateGizmoTransforms();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+
+  // Update top mode buttons
+  ['move', 'resize', 'rotate'].forEach((m) => {
+    const btn = document.getElementById(`btn-mode-${m}`);
+    const ctrl = document.getElementById(`controls-${m}`);
+    if (m === mode) {
+      btn.classList.add('mode-active');
+      btn.classList.remove('hover:bg-slate-100');
+      ctrl.classList.remove('hidden');
+    } else {
+      btn.classList.remove('mode-active');
+      btn.classList.add('hover:bg-slate-100');
+      ctrl.classList.add('hidden');
+    }
+  });
+
+  updateGizmoTransforms();
+}
+
+function toggleFineControl() {
+  fineControlEnabled = !fineControlEnabled;
+  const btn = document.getElementById('btn-fine-toggle');
+  const label = btn.querySelector('span');
+  if (fineControlEnabled) {
+    label.textContent = 'Fine: ON';
+    btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+    btn.classList.add('bg-amber-100', 'text-amber-800', 'border-amber-300');
+  } else {
+    label.textContent = 'Fine: OFF';
+    btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+    btn.classList.remove('bg-amber-100', 'text-amber-800', 'border-amber-300');
+  }
+
+  // Update slider step sizes to match precision mode
+  const sliderStep = fineControlEnabled ? '0.1' : '0.5';
+  ['x', 'y', 'z'].forEach((axis) => {
+    const slider = document.getElementById(`slider-scale-${axis}`);
+    if (slider) slider.step = sliderStep;
+  });
+}
+
+function buildColorPaletteUI() {
+  const container = document.getElementById('color-palette');
+  container.innerHTML = '';
+
+  PALETTE_COLORS.forEach((hex) => {
+    const swatch = document.createElement('button');
+    swatch.className = 'kid-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-slate-300 shadow-sm';
+    swatch.style.backgroundColor = hex;
+    swatch.onclick = () => changeSelectedColor(hex);
+    container.appendChild(swatch);
+  });
+}
+
+function syncInspectorUI() {
+  if (!selectedObject || selectedObjects.length === 0) return;
+
+  const badge = document.getElementById('selected-shape-badge');
+  if (selectedObjects.length > 1) {
+    badge.textContent = `${selectedObjects.length} Shapes`;
+  } else {
+    badge.textContent = selectedObject.userData.shapeName;
+  }
+
+  // Update Solid / Hole toggle state
+  const holeBtn = document.getElementById('btn-toggle-hole');
+  const holeDot = document.getElementById('hole-indicator-dot');
+  const holeLabel = document.getElementById('hole-btn-label');
+  const anyHole = selectedObjects.some((o) => o.userData.isHole);
+
+  if (anyHole) {
+    holeBtn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-300');
+    holeBtn.classList.add('bg-slate-700', 'text-white', 'border-slate-800');
+    holeDot.style.backgroundColor = '#94a3b8';
+    holeLabel.textContent = 'Hole';
+  } else {
+    holeBtn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-300');
+    holeBtn.classList.remove('bg-slate-700', 'text-white', 'border-slate-800');
+    holeDot.style.backgroundColor = selectedObject.userData.color || '#e88b73';
+    holeLabel.textContent = 'Solid';
+  }
+
+  // Show/Hide Group, Ungroup, and Merge/Cut (AND) buttons based on selection
+  const btnGroup = document.getElementById('btn-group');
+  const btnUngroup = document.getElementById('btn-ungroup');
+  const btnMerge = document.getElementById('btn-merge-and');
+  const btnMergeLabel = document.getElementById('btn-merge-label');
+
+  if (selectedObjects.length >= 2) {
+    btnGroup.classList.remove('hidden');
+    btnMerge.classList.remove('hidden');
+    btnMergeLabel.textContent = anyHole ? 'Cut Hole (AND)' : 'Merge (AND)';
+  } else {
+    btnGroup.classList.add('hidden');
+    btnMerge.classList.add('hidden');
+  }
+
+  const hasGroupSelected = selectedObjects.some((o) => o.userData.shapeId === 'group');
+  if (hasGroupSelected) {
+    btnUngroup.classList.remove('hidden');
+  } else {
+    btnUngroup.classList.add('hidden');
+  }
+
+  // Sync Resize Sliders
+  ['x', 'y', 'z'].forEach((axis) => {
+    const val = Number(selectedObject.scale[axis].toFixed(1));
+    document.getElementById(`slider-scale-${axis}`).value = val;
+    document.getElementById(`val-scale-${axis}`).textContent = val.toFixed(1);
+  });
+}
+
+function applyAppearanceToObject(obj, colorHex, isHole) {
+  obj.userData.isHole = isHole;
+  if (colorHex) obj.userData.color = colorHex;
+
+  obj.traverse((child) => {
+    if (child.isMesh && child.name === 'ShapeMesh') {
+      const effectiveColor = child.userData.partColor || obj.userData.color;
+      child.material = createMaterialForState(effectiveColor, isHole);
+      child.castShadow = !isHole;
+      child.receiveShadow = !isHole;
+    } else if (child.isLineSegments && child.name === 'Outline') {
+      child.material.color.set(isHole ? 0x64748b : 0x4a443f);
+      child.material.opacity = isHole ? 0.55 : 0.35;
+    }
+  });
+}
+
+function toggleHoleSelected() {
+  if (selectedObjects.length === 0) return;
+  const targetHoleState = !selectedObjects.every((o) => o.userData.isHole);
+  selectedObjects.forEach((obj) => {
+    applyAppearanceToObject(obj, obj.userData.color, targetHoleState);
+  });
+  syncInspectorUI();
+  saveState();
+}
+
+function changeSelectedColor(hex) {
+  if (selectedObjects.length === 0) return;
+  selectedObjects.forEach((obj) => {
+    obj.traverse((child) => {
+      if (child.isMesh && child.name === 'ShapeMesh') {
+        child.userData.partColor = hex;
+      }
+    });
+    applyAppearanceToObject(obj, hex, false);
+  });
+  syncInspectorUI();
+  saveState();
+}
+
+// Move Controls
+function nudgeHeight(dirSign) {
+  if (!selectedObject || selectedObjects.length === 0) return;
+  const step = fineControlEnabled ? 0.1 : 0.5;
+  let deltaY = dirSign * step;
+
+  selectedObjects.forEach((obj) => {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    const minAllowedY = (box.max.y - box.min.y) / 2;
+    if (obj.position.y + deltaY < minAllowedY) {
+      deltaY = minAllowedY - obj.position.y;
+    }
+  });
+
+  selectedObjects.forEach((obj) => {
+    obj.position.y = Number((obj.position.y + deltaY).toFixed(2));
+  });
+  updateGizmoTransforms();
+  saveState();
+}
+
+function dropToFloor() {
+  if (!selectedObject || selectedObjects.length === 0) return;
+  const box = getSelectionBoundingBox();
+  const shiftDown = box.min.y;
+  selectedObjects.forEach((obj) => {
+    obj.position.y = Number((obj.position.y - shiftDown).toFixed(2));
+  });
+  updateGizmoTransforms();
+  saveState();
+}
+
+// Resize Slider Controls
+function onSliderScale(axis, valStr) {
+  if (!selectedObject) return;
+  const newVal = parseFloat(valStr);
+  const oldVal = selectedObject.scale[axis];
+  const diff = newVal - oldVal;
+
+  selectedObject.scale[axis] = newVal;
+  if (axis === 'y') {
+    // Keep bottom resting where it was when growing/shrinking height
+    selectedObject.position.y = Math.max(newVal / 2, selectedObject.position.y + diff / 2);
+  }
+
+  document.getElementById(`val-scale-${axis}`).textContent = newVal.toFixed(1);
+  updateGizmoTransforms();
+  saveState();
+}
+
+// Rotate Button Controls
+function rotateSelected(axis, degrees) {
+  if (!selectedObject) return;
+  selectedObject.rotation[axis] += THREE.MathUtils.degToRad(degrees);
+
+  // Prevent clipping below floor
+  selectedObject.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(selectedObject);
+  if (box.min.y < 0) {
+    selectedObject.position.y += -box.min.y;
+  }
+
+  updateGizmoTransforms();
+  saveState();
+}
+
+function duplicateSelected() {
+  if (!selectedObject) return;
+  const clonedObjects = [];
+  selectedObjects.forEach((obj) => {
+    const serialized = serializeSingleObject(obj);
+    serialized.position[0] = Math.min(10, serialized.position[0] + 1.5);
+    serialized.position[2] = Math.min(10, serialized.position[2] + 1.5);
+    const clone = deserializeSingleObject(serialized);
+    addObjectToScene(clone, false);
+    clonedObjects.push(clone);
+  });
+  selectedObjects = clonedObjects;
+  applySelectionHighlights();
+  saveState();
+}
+
+function deleteSelected() {
+  if (selectedObjects.length === 0) return;
+  const toDelete = [...selectedObjects];
+  toDelete.forEach((obj) => removeObjectFromScene(obj, false));
+  selectObject(null);
+  saveState();
+}
+
+// ----------------------------------------------------------------------------
+// 10. GROUP / UNGROUP & 3D CSG MERGE / HOLE CUT ("AND") ENGINE
+// ----------------------------------------------------------------------------
+function groupSelected() {
+  if (selectedObjects.length < 2) return;
+
+  // Compute combined center
+  const box = new THREE.Box3();
+  selectedObjects.forEach((obj) => {
+    obj.updateMatrixWorld(true);
+    box.expandByObject(obj);
+  });
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+
+  const groupContainer = new THREE.Group();
+  groupContainer.position.copy(center);
+  groupContainer.scale.set(1, 1, 1);
+  groupContainer.rotation.set(0, 0, 0);
+  groupContainer.userData = {
+    isUserShape: true,
+    shapeId: 'group',
+    shapeName: 'Group',
+    color: selectedObject.userData.color,
+    isHole: false,
+    groupChildrenData: []
+  };
+
+  selectedObjects.forEach((obj) => {
+    groupContainer.userData.groupChildrenData.push(serializeSingleObject(obj));
+
+    // Re-parent each mesh & outline into groupContainer in local coordinates
+    obj.updateMatrixWorld(true);
+    const invParent = new THREE.Matrix4().copy(groupContainer.matrixWorld).invert();
+
+    const meshesToMove = [];
+    obj.traverse((child) => {
+      if ((child.isMesh && child.name === 'ShapeMesh') || (child.isLineSegments && child.name === 'Outline')) {
+        meshesToMove.push(child);
+      }
+    });
+
+    meshesToMove.forEach((child) => {
+      child.updateMatrixWorld(true);
+      const localMat = new THREE.Matrix4().multiplyMatrices(invParent, child.matrixWorld);
+      if (child.isMesh) {
+        child.userData.partColor = child.userData.partColor || obj.userData.color;
+        child.userData.partIsHole = obj.userData.isHole;
+      }
+      child.parent.remove(child);
+      child.position.setFromMatrixPosition(localMat);
+      child.quaternion.setFromRotationMatrix(localMat);
+      child.scale.setFromMatrixScale(localMat);
+      groupContainer.add(child);
+    });
+
+    removeObjectFromScene(obj, false);
+  });
+
+  // Add SelectionBox sized to the combined group
+  const selBoxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x + 0.06, size.y + 0.06, size.z + 0.06));
+  const selBoxMat = new THREE.LineBasicMaterial({ color: 0x2563eb });
+  const selBox = new THREE.LineSegments(selBoxGeo, selBoxMat);
+  selBox.name = 'SelectionBox';
+  selBox.visible = true;
+  groupContainer.add(selBox);
+
+  addObjectToScene(groupContainer, false);
+  selectObject(groupContainer);
+  saveState();
+}
+
+function ungroupSelected() {
+  const groups = selectedObjects.filter((o) => o.userData.shapeId === 'group');
+  if (groups.length === 0) return;
+
+  const restoredObjects = [];
+
+  groups.forEach((grp) => {
+    grp.updateMatrixWorld(true);
+    const childrenData = grp.userData.groupChildrenData || [];
+
+    childrenData.forEach((childState) => {
+      const childObj = deserializeSingleObject(childState);
+      // Apply the group's world transform onto the restored child
+      childObj.updateMatrixWorld(true);
+      const combinedMat = new THREE.Matrix4().multiplyMatrices(grp.matrixWorld, childObj.matrixWorld);
+      childObj.position.setFromMatrixPosition(combinedMat);
+      childObj.quaternion.setFromRotationMatrix(combinedMat);
+      childObj.scale.setFromMatrixScale(combinedMat);
+
+      addObjectToScene(childObj, false);
+      restoredObjects.push(childObj);
+    });
+
+    removeObjectFromScene(grp, false);
+  });
+
+  selectedObjects = restoredObjects;
+  applySelectionHighlights();
+  saveState();
+}
+
+// --- Lightweight Self-Contained BSP CSG Engine for Merging Solids & Cutting Holes ---
+const CSG_EPSILON = 1e-4;
+
+class CSGVertex {
+  constructor(pos, normal) {
+    this.pos = pos.clone();
+    this.normal = normal.clone();
+  }
+  clone() {
+    return new CSGVertex(this.pos, this.normal);
+  }
+  flip() {
+    this.normal.negate();
+  }
+  interpolate(other, t) {
+    return new CSGVertex(
+      this.pos.clone().lerp(other.pos, t),
+      this.normal.clone().lerp(other.normal, t).normalize()
+    );
+  }
+}
+
+class CSGPlane {
+  constructor(normal, w) {
+    this.normal = normal;
+    this.w = w;
+  }
+  static fromPoints(a, b, c) {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    if (n.lengthSq() < 1e-12) return null;
+    n.normalize();
+    return new CSGPlane(n, n.dot(a));
+  }
+  clone() {
+    return new CSGPlane(this.normal.clone(), this.w);
+  }
+  flip() {
+    this.normal.negate();
+    this.w = -this.w;
+  }
+  splitPolygon(polygon, coplanarFront, coplanarBack, front, back) {
+    const COPLANAR = 0, FRONT = 1, BACK = 2, SPANNING = 3;
+    let polygonType = 0;
+    const types = [];
+    for (let i = 0; i < polygon.vertices.length; i++) {
+      const t = this.normal.dot(polygon.vertices[i].pos) - this.w;
+      const type = t < -CSG_EPSILON ? BACK : (t > CSG_EPSILON ? FRONT : COPLANAR);
+      polygonType |= type;
+      types.push(type);
+    }
+    switch (polygonType) {
+      case COPLANAR:
+        (this.normal.dot(polygon.plane.normal) > 0 ? coplanarFront : coplanarBack).push(polygon);
+        break;
+      case FRONT:
+        front.push(polygon);
+        break;
+      case BACK:
+        back.push(polygon);
+        break;
+      case SPANNING: {
+        const f = [], b = [];
+        for (let i = 0; i < polygon.vertices.length; i++) {
+          const j = (i + 1) % polygon.vertices.length;
+          const ti = types[i], tj = types[j];
+          const vi = polygon.vertices[i], vj = polygon.vertices[j];
+          if (ti !== BACK) f.push(vi);
+          if (ti !== FRONT) b.push(ti !== BACK ? vi.clone() : vi);
+          if ((ti | tj) === SPANNING) {
+            const t = (this.w - this.normal.dot(vi.pos)) / this.normal.dot(new THREE.Vector3().subVectors(vj.pos, vi.pos));
+            const v = vi.interpolate(vj, t);
+            f.push(v);
+            b.push(v.clone());
+          }
+        }
+        if (f.length >= 3) front.push(new CSGPolygon(f));
+        if (b.length >= 3) back.push(new CSGPolygon(b));
+        break;
+      }
+    }
+  }
+}
+
+class CSGPolygon {
+  constructor(vertices) {
+    this.vertices = vertices;
+    this.plane = CSGPlane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
+  }
+  clone() {
+    return new CSGPolygon(this.vertices.map((v) => v.clone()));
+  }
+  flip() {
+    this.vertices.reverse().forEach((v) => v.flip());
+    if (this.plane) this.plane.flip();
+  }
+}
+
+class CSGNode {
+  constructor(polygons) {
+    this.plane = null;
+    this.front = null;
+    this.back = null;
+    this.polygons = [];
+    if (polygons && polygons.length) this.build(polygons);
+  }
+  clone() {
+    const node = new CSGNode();
+    node.plane = this.plane && this.plane.clone();
+    node.front = this.front && this.front.clone();
+    node.back = this.back && this.back.clone();
+    node.polygons = this.polygons.map((p) => p.clone());
+    return node;
+  }
+  invert() {
+    for (let i = 0; i < this.polygons.length; i++) this.polygons[i].flip();
+    if (this.plane) this.plane.flip();
+    if (this.front) this.front.invert();
+    if (this.back) this.back.invert();
+    const temp = this.front;
+    this.front = this.back;
+    this.back = temp;
+  }
+  clipPolygons(polygons) {
+    if (!this.plane) return polygons.slice();
+    let front = [], back = [];
+    for (let i = 0; i < polygons.length; i++) {
+      this.plane.splitPolygon(polygons[i], front, back, front, back);
+    }
+    if (this.front) front = this.front.clipPolygons(front);
+    if (this.back) back = this.back.clipPolygons(back);
+    else back = [];
+    return front.concat(back);
+  }
+  clipTo(bsp) {
+    this.polygons = bsp.clipPolygons(this.polygons);
+    if (this.front) this.front.clipTo(bsp);
+    if (this.back) this.back.clipTo(bsp);
+  }
+  allPolygons() {
+    let polygons = this.polygons.slice();
+    if (this.front) polygons = polygons.concat(this.front.allPolygons());
+    if (this.back) polygons = polygons.concat(this.back.allPolygons());
+    return polygons;
+  }
+  build(polygons) {
+    if (!polygons.length) return;
+    if (!this.plane) this.plane = polygons[0].plane.clone();
+    const front = [], back = [];
+    for (let i = 0; i < polygons.length; i++) {
+      this.plane.splitPolygon(polygons[i], this.polygons, this.polygons, front, back);
+    }
+    if (front.length) {
+      if (!this.front) this.front = new CSGNode();
+      this.front.build(front);
+    }
+    if (back.length) {
+      if (!this.back) this.back = new CSGNode();
+      this.back.build(back);
+    }
+  }
+}
+
+class CSG {
+  constructor(polygons = []) {
+    this.polygons = polygons;
+  }
+  clone() {
+    return new CSG(this.polygons.map((p) => p.clone()));
+  }
+  union(csg) {
+    const a = new CSGNode(this.clone().polygons);
+    const b = new CSGNode(csg.clone().polygons);
+    a.clipTo(b);
+    b.clipTo(a);
+    b.invert();
+    b.clipTo(a);
+    b.invert();
+    a.build(b.allPolygons());
+    return new CSG(a.allPolygons());
+  }
+  subtract(csg) {
+    const a = new CSGNode(this.clone().polygons);
+    const b = new CSGNode(csg.clone().polygons);
+    a.invert();
+    a.clipTo(b);
+    b.clipTo(a);
+    b.invert();
+    b.clipTo(a);
+    b.invert();
+    a.build(b.allPolygons());
+    a.invert();
+    return new CSG(a.allPolygons());
+  }
+}
+
+function objectToCSG(obj) {
+  obj.updateMatrixWorld(true);
+  const polygons = [];
+
+  obj.traverse((child) => {
+    if (!child.isMesh || child.name !== 'ShapeMesh') return;
+    const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry;
+    const posAttr = geo.attributes.position;
+    const normAttr = geo.attributes.normal;
+    const normalMat = new THREE.Matrix3().getNormalMatrix(child.matrixWorld);
+
+    for (let i = 0; i < posAttr.count; i += 3) {
+      const verts = [];
+      for (let k = 0; k < 3; k++) {
+        const p = new THREE.Vector3().fromBufferAttribute(posAttr, i + k).applyMatrix4(child.matrixWorld);
+        const n = normAttr
+          ? new THREE.Vector3().fromBufferAttribute(normAttr, i + k).applyMatrix3(normalMat).normalize()
+          : new THREE.Vector3(0, 1, 0);
+        verts.push(new CSGVertex(p, n));
+      }
+      const poly = new CSGPolygon(verts);
+      if (poly.plane) polygons.push(poly);
+    }
+  });
+
+  return new CSG(polygons);
+}
+
+function csgToTriangles(csg, center, size) {
+  const triangles = [];
+  const sx = size.x || 1;
+  const sy = size.y || 1;
+  const sz = size.z || 1;
+
+  csg.polygons.forEach((poly) => {
+    for (let i = 2; i < poly.vertices.length; i++) {
+      const triVerts = [poly.vertices[0], poly.vertices[i - 1], poly.vertices[i]];
+      triVerts.forEach((v) => {
+        triangles.push(
+          (v.pos.x - center.x) / sx,
+          (v.pos.y - center.y) / sy,
+          (v.pos.z - center.z) / sz
+        );
+      });
+    }
+  });
+  return triangles;
+}
+
+function trianglesToBufferGeometry(triangles) {
+  const geo = new THREE.BufferGeometry();
+  const vertices = new Float32Array(triangles);
+  geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function mergeOrCutSelected() {
+  if (selectedObjects.length < 2) return;
+
+  const solids = selectedObjects.filter((o) => !o.userData.isHole);
+  const holes = selectedObjects.filter((o) => o.userData.isHole);
+
+  if (solids.length === 0) return;
+
+  let resultCSG = objectToCSG(solids[0]);
+  for (let i = 1; i < solids.length; i++) {
+    resultCSG = resultCSG.union(objectToCSG(solids[i]));
+  }
+
+  for (let i = 0; i < holes.length; i++) {
+    resultCSG = resultCSG.subtract(objectToCSG(holes[i]));
+  }
+
+  if (resultCSG.polygons.length === 0) {
+    // Entire solid was cut away by the hole
+    deleteSelected();
+    return;
+  }
+
+  // Compute tight bounding box of the resulting CSG mesh
+  const box = new THREE.Box3();
+  resultCSG.polygons.forEach((p) => p.vertices.forEach((v) => box.expandByPoint(v.pos)));
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+
+  const normalizedTris = csgToTriangles(resultCSG, center, size);
+  const primaryColor = solids[0].userData.color;
+
+  // Remove original selected shapes and spawn the newly merged/cut 3D shape
+  const toRemove = [...selectedObjects];
+  toRemove.forEach((obj) => removeObjectFromScene(obj, false));
+
+  const mergedObj = createShapeObject('cube', {
+    position: [center.x, center.y, center.z],
+    scale: [Math.max(0.2, size.x), Math.max(0.2, size.y), Math.max(0.2, size.z)],
+    rotation: [0, 0, 0],
+    color: primaryColor,
+    customTriangles: normalizedTris
+  });
+  mergedObj.userData.shapeId = 'merged';
+  mergedObj.userData.shapeName = holes.length > 0 ? 'Cut Shape' : 'Merged Shape';
+
+  addObjectToScene(mergedObj, false);
+  selectObject(mergedObj);
+  saveState();
+}
+
+// ----------------------------------------------------------------------------
+// 11. CAMERA PRESETS & ZOOM
+// ----------------------------------------------------------------------------
+function setCameraView(view) {
+  const target = new THREE.Vector3(0, 1.5, 0);
+  controls.target.copy(target);
+
+  if (view === 'home') {
+    camera.position.set(13, 12, 15);
+  } else if (view === 'top') {
+    camera.position.set(0, 24, 0.01);
+  } else if (view === 'front') {
+    camera.position.set(0, 4, 22);
+  } else if (view === 'side') {
+    camera.position.set(22, 4, 0);
+  }
+  camera.lookAt(target);
+  controls.update();
+}
+
+function zoomCamera(factor) {
+  const offset = camera.position.clone().sub(controls.target);
+  offset.multiplyScalar(factor);
+  const len = THREE.MathUtils.clamp(offset.length(), 5, 45);
+  offset.setLength(len);
+  camera.position.copy(controls.target).add(offset);
+  controls.update();
+}
+
+// ----------------------------------------------------------------------------
+// 12. UNDO / REDO & CLEAR ALL
+// ----------------------------------------------------------------------------
+function serializeSingleObject(obj) {
+  return {
+    shapeId: obj.userData.shapeId,
+    shapeName: obj.userData.shapeName,
+    color: obj.userData.color,
+    isHole: !!obj.userData.isHole,
+    customTriangles: obj.userData.customTriangles ? [...obj.userData.customTriangles] : null,
+    groupChildrenData: obj.userData.groupChildrenData ? JSON.parse(JSON.stringify(obj.userData.groupChildrenData)) : null,
+    position: [obj.position.x, obj.position.y, obj.position.z],
+    scale: [obj.scale.x, obj.scale.y, obj.scale.z],
+    rotation: [obj.rotation.x, obj.rotation.y, obj.rotation.z]
+  };
+}
+
+function deserializeSingleObject(item) {
+  if (item.shapeId === 'group' && item.groupChildrenData) {
+    const groupContainer = new THREE.Group();
+    groupContainer.position.set(...item.position);
+    groupContainer.scale.set(...item.scale);
+    groupContainer.rotation.set(...item.rotation);
+    groupContainer.userData = {
+      isUserShape: true,
+      shapeId: 'group',
+      shapeName: 'Group',
+      color: item.color,
+      isHole: !!item.isHole,
+      groupChildrenData: item.groupChildrenData
+    };
+
+    const tempBox = new THREE.Box3();
+    item.groupChildrenData.forEach((childItem) => {
+      const childObj = deserializeSingleObject(childItem);
+      childObj.updateMatrixWorld(true);
+      const meshesToMove = [];
+      childObj.traverse((c) => {
+        if ((c.isMesh && c.name === 'ShapeMesh') || (c.isLineSegments && c.name === 'Outline')) {
+          meshesToMove.push(c);
+        }
+      });
+      meshesToMove.forEach((c) => {
+        c.updateMatrixWorld(true);
+        const relMat = new THREE.Matrix4().copy(groupContainer.matrixWorld).invert().multiply(c.matrixWorld);
+        c.parent.remove(c);
+        c.position.setFromMatrixPosition(relMat);
+        c.quaternion.setFromRotationMatrix(relMat);
+        c.scale.setFromMatrixScale(relMat);
+        groupContainer.add(c);
+      });
+      tempBox.expandByObject(childObj);
+    });
+
+    const size = new THREE.Vector3();
+    tempBox.getSize(size);
+    const selBoxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x + 0.06, size.y + 0.06, size.z + 0.06));
+    const selBoxMat = new THREE.LineBasicMaterial({ color: 0x2563eb });
+    const selBox = new THREE.LineSegments(selBoxGeo, selBoxMat);
+    selBox.name = 'SelectionBox';
+    selBox.visible = false;
+    groupContainer.add(selBox);
+    if (item.isHole) applyAppearanceToObject(groupContainer, item.color, true);
+    return groupContainer;
+  }
+
+  const obj = createShapeObject(item.shapeId, item);
+  if (item.shapeName) obj.userData.shapeName = item.shapeName;
+  return obj;
+}
+
+function serializeScene() {
+  return objects.map((obj) => serializeSingleObject(obj));
+}
+
+function restoreSceneFromData(data) {
+  objects.forEach((o) => scene.remove(o));
+  objects = [];
+  selectObject(null);
+
+  data.forEach((item) => {
+    const obj = deserializeSingleObject(item);
+    addObjectToScene(obj, false);
+  });
+}
+
+function saveState() {
+  const snapshot = JSON.stringify(serializeScene());
+  if (historyIndex >= 0 && historyStack[historyIndex] === snapshot) return;
+
+  historyStack = historyStack.slice(0, historyIndex + 1);
+  historyStack.push(snapshot);
+  if (historyStack.length > 30) historyStack.shift();
+  historyIndex = historyStack.length - 1;
+  updateHistoryButtons();
+}
+
+function undo() {
+  if (historyIndex <= 0) return;
+  historyIndex--;
+  restoreSceneFromData(JSON.parse(historyStack[historyIndex]));
+  updateHistoryButtons();
+}
+
+function redo() {
+  if (historyIndex >= historyStack.length - 1) return;
+  historyIndex++;
+  restoreSceneFromData(JSON.parse(historyStack[historyIndex]));
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  document.getElementById('btn-undo').disabled = historyIndex <= 0;
+  document.getElementById('btn-redo').disabled = historyIndex >= historyStack.length - 1;
+}
+
+function confirmClearAll() {
+  document.getElementById('clear-modal').classList.remove('hidden');
+}
+
+function closeClearModal() {
+  document.getElementById('clear-modal').classList.add('hidden');
+}
+
+function executeClearAll() {
+  closeClearModal();
+  objects.forEach((o) => scene.remove(o));
+  objects = [];
+  selectObject(null);
+  saveState();
+}
+
+// ----------------------------------------------------------------------------
+// 13. MAIN ANIMATION LOOP
+// ----------------------------------------------------------------------------
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+</script>
+</body>
+</html>

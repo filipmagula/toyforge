@@ -110,6 +110,34 @@ describe('POST /api/classes/:code/models', () => {
   });
 });
 
+describe('KidCAD scenes', () => {
+  const cube = { shape: 'cube', position: [0, 1, 0], scale: [2, 2, 2], rotation: [0, 0, 0], color: '#e88b73', hole: false };
+  const scene = (nodes: unknown[] = [cube]) => JSON.stringify({ version: 2, kind: 'kidcad', nodes });
+
+  it('stores a KidCAD submission next to character ones', async () => {
+    ctx = await makeTestApp();
+    const c = await createClass(ctx.app);
+    const id = randomUUID();
+    const res = await submit(c.code, { submissionId: id, recipeJson: scene() });
+    expect(res.statusCode).toBe(201);
+    const row = ctx.app.db.prepare('SELECT recipe_json FROM models WHERE id = ?').get(id) as { recipe_json: string };
+    expect(JSON.parse(row.recipe_json)).toMatchObject({ kind: 'kidcad', version: 2 });
+  });
+
+  it.each<[string, string]>([
+    ['empty scene', scene([])],
+    ['unknown shape', scene([{ ...cube, shape: 'dragon' }])],
+    ['extra key', JSON.stringify({ version: 2, kind: 'kidcad', nodes: [cube], extra: true })],
+    ['version 2 without kind', JSON.stringify({ version: 2, nodes: [cube] })],
+  ])('rejects a KidCAD recipe with %s', async (_n, recipeJson) => {
+    ctx = await makeTestApp();
+    const c = await createClass(ctx.app);
+    const res = await submit(c.code, { recipeJson });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('validation');
+  });
+});
+
 describe('concurrent duplicate submission', () => {
   it('keeps one record and its files', async () => {
     ctx = await makeTestApp();

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { kidcadRecipeSchema, type KidCadRecipe } from './kidcad';
 
 export const PART_OPTIONS = {
   headShape: ['cube', 'sphere', 'cylinder', 'tv', 'blob', 'dino'],
@@ -113,4 +114,12 @@ export function randomRecipe(rand: () => number = Math.random, includeBase = tru
     includeBase,
     colors,
   };
+}
+
+/** Anything a submission may carry: a character from the builder or a KidCAD scene. */
+export const modelRecipeSchema = z.union([recipeSchema, kidcadRecipeSchema]);
+export type ModelRecipe = Recipe | KidCadRecipe;
+
+export function isKidCadRecipe(r: ModelRecipe): r is KidCadRecipe {
+  return 'kind' in r && r.kind === 'kidcad';
 }

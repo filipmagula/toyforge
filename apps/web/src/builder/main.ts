@@ -1,5 +1,5 @@
 import '../styles.css';
-import { BLANK_RECIPE } from '@toyforge/shared';
+import { BLANK_RECIPE, type Recipe } from '@toyforge/shared';
 import { h } from '../dom';
 import { icon } from '../icons';
 import { applyI18n, initLang, t } from '../i18n';
@@ -8,12 +8,15 @@ import { hasWebGL2 } from '../webgl';
 import { memoryQueue, openQueue } from '../net/queue';
 import { createSync } from '../net/sync';
 import { createScene } from './scene';
+import { exportStl } from './stl';
+import { captureThumbnail } from './thumbnail';
 import type { BackdropId } from './backdrops';
 import { createStore } from './options';
 import { mountPanel } from './ui/panel';
 import { mountClassPill, mountTopBar } from './ui/topBar';
 import { createFinishModal } from './ui/finishModal';
 import { createClassState } from './ui/classField';
+import { memoryLibrary, openLibrary, openedEntry } from '../device/library';
 
 function unsupported(root: HTMLElement) {
   const render = () => {
@@ -58,7 +61,7 @@ async function main() {
   const colorLabel = h('span', { class: 'text-[11px] md:text-xs font-bold uppercase tracking-wider text-slate-500' });
   const swatches = h('div', { class: 'flex gap-1.5 md:gap-2 overflow-x-auto pb-0.5 pt-1 px-0.5' });
   const panel = h('div', { class: 'w-full h-[54%] md:w-2/5 lg:w-1/3 md:h-full bg-white border-t-4 md:border-t-0 md:border-l-4 border-sky-200 flex flex-col shadow-2xl z-20' },
-    h('div', { class: 'px-2.5 py-1.5 bg-sky-50 border-b border-sky-100 flex justify-between items-center gap-2 shrink-0' }, classPill, lang),
+    h('div', { class: 'px-2.5 py-1.5 bg-sky-50 border-b border-sky-100 flex justify-between items-center gap-2 shrink-0' }, classPill, h('div', { class: 'flex items-center gap-3' }, h('a', { href: '/', class: 'text-xs font-bold text-sky-700 hover:underline', 'data-i18n': 'nav.home' }, t('nav.home')), lang)),
     tabs,
     options,
     h('div', { class: 'px-2.5 py-2 md:p-3 bg-slate-50 border-t-2 border-slate-200 shrink-0' },
@@ -66,7 +69,8 @@ async function main() {
       swatches,
       h('div', { class: 'flex justify-center gap-3 pt-1.5 text-[10px] text-slate-400' },
         h('a', { href: '/privacy', class: 'hover:text-sky-600', 'data-i18n': 'footer.privacy' }),
-        h('a', { href: '/teacher', class: 'hover:text-sky-600', 'data-i18n': 'footer.teacher' }))),
+        h('a', { href: '/teacher', class: 'hover:text-sky-600', 'data-i18n': 'footer.teacher' }),
+        h('a', { href: '/kidcad', class: 'hover:text-sky-600', 'data-i18n': 'footer.kidcad' }))),
   );
   root.className = 'h-dvh w-screen flex flex-col md:flex-row text-slate-800';
   root.append(viewport, panel);
@@ -80,6 +84,10 @@ async function main() {
   const classState = createClassState();
   const queue = await openQueue().catch(() => memoryQueue());
   const sync = createSync(queue);
+  const library = await openLibrary().catch(() => memoryLibrary());
+  // ?open=ID reopens a model from the library; finishing it again updates that entry.
+  const opened = await openedEntry(library, 'toyforge');
+  if (opened) store.replace(opened.recipe as Recipe, 'reset');
 
   const bar = mountTopBar(topBar, store, {
     get: () => backdropId,
@@ -88,7 +96,10 @@ async function main() {
   mountPanel({ tabs, options, colorLabel, swatches }, store);
   mountClassPill(classPill, classState);
   mountLangSwitcher(lang);
-  const modal = createFinishModal({ scene, getRecipe: () => store.get(), classState, queue, sync, onNameChange: (v) => bar.setNickname(v) });
+  const modal = createFinishModal({
+    source: { kind: 'toyforge', libraryId: opened?.id, stl: () => exportStl(scene.current()), thumbnail: () => captureThumbnail(scene), recipe: () => store.get() },
+    classState, queue, sync, library, onNameChange: (v) => bar.setNickname(v),
+  });
   finishBtn.addEventListener('click', () => void modal.open());
   sync.onChange(() => { if (modal.isOpen()) void modal.refresh(); });
   classState.subscribe(() => { if (modal.isOpen()) void modal.refresh(); });

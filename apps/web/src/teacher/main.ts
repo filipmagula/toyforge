@@ -31,14 +31,14 @@ function main() {
     stop = null;
     document.title = `${t('teacher.title')} · ToyForge 3D`;
     footer.replaceChildren(
-      h('a', { href: '/', class: 'hover:text-sky-600' }, t('footer.builder')),
+      h('a', { href: '/toyforge', class: 'hover:text-sky-600' }, t('footer.builder')),
       h('a', { href: '/privacy', class: 'hover:text-sky-600' }, t('footer.privacy')));
     const key = keyFromHash();
     if (key) stop = renderDashboard(content, key);
     else renderStart(content, RETENTION_DAYS);
   };
   window.addEventListener('hashchange', route);
-  window.addEventListener('langchange', () => { if (!keyFromHash()) route(); else { document.title = `${t('teacher.title')} · ToyForge 3D`; footer.replaceChildren(h('a', { href: '/', class: 'hover:text-sky-600' }, t('footer.builder')), h('a', { href: '/privacy', class: 'hover:text-sky-600' }, t('footer.privacy'))); } });
+  window.addEventListener('langchange', () => { if (!keyFromHash()) route(); else { document.title = `${t('teacher.title')} · ToyForge 3D`; footer.replaceChildren(h('a', { href: '/toyforge', class: 'hover:text-sky-600' }, t('footer.builder')), h('a', { href: '/privacy', class: 'hover:text-sky-600' }, t('footer.privacy'))); } });
   route();
 }
 

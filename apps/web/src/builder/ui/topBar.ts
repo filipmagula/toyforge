@@ -26,7 +26,8 @@ export function mountTopBar(el: HTMLElement, store: Store, scenery: Scenery) {
     nick.placeholder = t('top.nicknamePlaceholder');
     nick.setAttribute('aria-label', t('finish.nickname'));
     brand.append(
-      h('div', { class: 'bg-amber-400 text-white w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl flex items-center justify-center shadow-inner shrink-0' }, icon('Package', 'w-5 h-5 md:w-6 md:h-6')),
+      // The logo goes back to the start page.
+      h('a', { href: '/', title: t('nav.home'), 'aria-label': t('nav.home'), class: 'bg-amber-400 text-white w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl flex items-center justify-center shadow-inner shrink-0 hover:brightness-110' }, icon('Package', 'w-5 h-5 md:w-6 md:h-6')),
       h('div', { class: 'hidden lg:block' },
         h('h1', { class: 'text-lg md:text-xl font-bold text-sky-900 leading-none' }, t('app.title')),
         h('p', { class: 'text-[11px] text-sky-600 font-medium' }, t('app.tagline'))),

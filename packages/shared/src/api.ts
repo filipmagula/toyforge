@@ -1,4 +1,4 @@
-import type { Recipe } from './recipe';
+import type { ModelRecipe } from './recipe';
 
 export type PrintStatus = 'new' | 'queued' | 'printed';
 export const PRINT_STATUSES: readonly PrintStatus[] = ['new', 'queued', 'printed'];
@@ -41,7 +41,7 @@ export interface ModelSummary {
   stlSizeBytes: number;
   triangleCount: number;
   createdAt: string;
-  recipe: Recipe;
+  recipe: ModelRecipe;
 }
 
 export interface SubmitResponse { id: string; makerName: string; characterName: string; createdAt: string }

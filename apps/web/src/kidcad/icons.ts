@@ -1,0 +1,15 @@
+// Tile artwork for the nine starter shapes, taken from the KidCAD prototype.
+// Trusted constants only: these strings are never built from user input.
+import type { Primitive } from './geometry';
+
+export const SHAPE_SVG: Record<Primitive, string> = {
+  cube: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <polygon points="32,8 54,20 32,32 10,20" fill="#f3a893" stroke="#5a4a42" stroke-width="2.2" stroke-linejoin="round"/> <polygon points="10,20 32,32 32,56 10,44" fill="#e88b73" stroke="#5a4a42" stroke-width="2.2" stroke-linejoin="round"/> <polygon points="54,20 32,32 32,56 54,44" fill="#d47259" stroke="#5a4a42" stroke-width="2.2" stroke-linejoin="round"/> </svg>',
+  cuboid: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <polygon points="36,10 58,21 28,36 6,25" fill="#bdd4c1" stroke="#465749" stroke-width="2.2" stroke-linejoin="round"/> <polygon points="6,25 28,36 28,53 6,42" fill="#a3bfa8" stroke="#465749" stroke-width="2.2" stroke-linejoin="round"/> <polygon points="58,21 28,36 28,53 58,38" fill="#89a88e" stroke="#465749" stroke-width="2.2" stroke-linejoin="round"/> </svg>',
+  sphere: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <defs> <radialGradient id="sphGrad" cx="35%" cy="30%" r="65%"> <stop offset="0%" stop-color="#e3daf0"/> <stop offset="60%" stop-color="#b8a9cc"/> <stop offset="100%" stop-color="#8f7ea8"/> </radialGradient> </defs> <circle cx="32" cy="32" r="22" fill="url(#sphGrad)" stroke="#524861" stroke-width="2.2"/> </svg>',
+  cylinder: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <path d="M14,18 L14,46 A18,7 0 0,0 50,46 L50,18 Z" fill="#e8a26b" stroke="#5c4738" stroke-width="2.2" stroke-linejoin="round"/> <ellipse cx="32" cy="18" rx="18" ry="7" fill="#f5be93" stroke="#5c4738" stroke-width="2.2"/> </svg>',
+  cone: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <path d="M32,8 L12,48 A20,7 0 0,0 52,48 Z" fill="#e57e68" stroke="#5c3f38" stroke-width="2.2" stroke-linejoin="round"/> </svg>',
+  pyramid: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <polygon points="32,8 10,44 34,54" fill="#b3ccb4" stroke="#455446" stroke-width="2.2" stroke-linejoin="round"/> <polygon points="32,8 34,54 54,42" fill="#89a68a" stroke="#455446" stroke-width="2.2" stroke-linejoin="round"/> </svg>',
+  prism: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <polygon points="18,22 6,46 30,52" fill="#cbbbe0" stroke="#4f4659" stroke-width="2.2" stroke-linejoin="round"/> <polygon points="18,22 46,12 58,36 30,52" fill="#a894bd" stroke="#4f4659" stroke-width="2.2" stroke-linejoin="round"/> </svg>',
+  dome: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <path d="M10,42 A22,22 0 0,1 54,42 A22,6 0 0,1 10,42 Z" fill="#95b8d1" stroke="#3f5261" stroke-width="2.2" stroke-linejoin="round"/> <ellipse cx="32" cy="42" rx="22" ry="5.5" fill="#7da3bf" stroke="#3f5261" stroke-width="1.8"/> </svg>',
+  torus: '<svg viewBox="0 0 64 64" class="w-11 h-11"> <ellipse cx="32" cy="34" rx="22" ry="13" fill="#e89d6b" stroke="#5c4536" stroke-width="2.2"/> <ellipse cx="32" cy="32" rx="9" ry="4.5" fill="#f4f7fb" stroke="#5c4536" stroke-width="2.2"/> </svg>',
+};
