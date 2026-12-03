@@ -126,7 +126,8 @@ async function main(): Promise<void> {
     modeSwitch, actions);
 
   // --- shape library ---------------------------------------------------------
-  const tileList = h('div', { class: 'flex-1 overflow-y-auto p-2 space-y-2 kc-scroll' });
+  // min-h-0 lets the list shrink inside the flex column so it can scroll; pan-y hands vertical swipes to the browser.
+  const tileList = h('div', { class: 'flex-1 min-h-0 overflow-y-auto p-2 space-y-2 kc-scroll', style: 'touch-action: pan-y' });
   for (const shape of PRIMITIVES) {
     const tile = h('div', {
       class: 'kc-tile flex flex-col items-center justify-center p-2 rounded-2xl bg-slate-50 hover:bg-sky-50 border-2 border-slate-200/70 hover:border-sky-300 cursor-grab select-none',
@@ -141,7 +142,7 @@ async function main(): Promise<void> {
     });
     tileList.append(tile);
   }
-  const aside = h('aside', { class: 'fixed left-3 top-24 bottom-3 z-20 w-[108px] sm:w-[126px] pointer-events-none flex flex-col' },
+  const aside = h('aside', { class: 'fixed left-3 bottom-3 z-20 w-[108px] sm:w-[126px] pointer-events-none flex flex-col', style: 'top: var(--kc-top, 6rem)' },
     h('div', { class: 'pointer-events-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-slate-200/80 flex flex-col h-full overflow-hidden' },
       h('div', { class: 'px-2 pt-3 pb-2 text-center border-b border-slate-100' },
         h('span', { class: 'font-extrabold text-sm sm:text-base text-slate-700', 'data-i18n': 'kc.shapes' }, t('kc.shapes')),
@@ -151,7 +152,7 @@ async function main(): Promise<void> {
   // --- camera ----------------------------------------------------------------
   const cameraBtn = (which: CameraView, key: MessageKey, cls: string) => btn(`w-12 h-12 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-600 flex items-center justify-center font-extrabold text-xs ${cls}`,
     [h('span', { 'data-i18n': key }, t(key))], () => view.setCameraView(which), { title: t(key), 'data-i18n-title': key });
-  const cameraPanel = h('div', { class: 'fixed right-3 top-24 z-20 pointer-events-none flex flex-col gap-2' },
+  const cameraPanel = h('div', { class: 'fixed right-3 z-20 pointer-events-none flex flex-col gap-2', style: 'top: var(--kc-top, 6rem)' },
     h('div', { class: 'pointer-events-auto bg-white/95 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-slate-200/80 flex flex-col gap-1.5' },
       cameraBtn('home', 'kc.view3d', ''),
       cameraBtn('top', 'kc.viewTop', ''),
@@ -173,59 +174,53 @@ async function main(): Promise<void> {
     const sel = editor.selectedNodes();
     if (sel.length) editor.setHole(!sel.every((n) => n.hole));
   }, { title: t('kc.holeTitle'), 'data-i18n-title': 'kc.holeTitle' });
-  const swatches = h('div', { class: 'flex items-center gap-1.5 flex-wrap' },
+  const swatches = h('div', { class: 'flex items-center gap-1 flex-wrap' },
     ...PALETTE.map((hex) => h('button', { type: 'button', class: 'kc-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-slate-300 shadow-sm', style: `background-color:${hex}`, 'aria-label': hex, onclick: () => { if (editor.selection.length) editor.setColor(hex); } })));
   const labelled = (key: MessageKey) => h('span', { 'data-i18n': key }, t(key));
-  const actionBtn = (cls: string, key: MessageKey, onClick: () => void) => btn(`px-3 py-2 rounded-xl font-extrabold text-xs sm:text-sm min-h-[44px] flex items-center gap-1.5 ${cls}`, [labelled(key)], onClick);
+  const actionBtn = (cls: string, key: MessageKey, onClick: () => void) => btn(`px-2.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm min-h-[36px] flex items-center gap-1.5 ${cls}`, [labelled(key)], onClick);
   const mergeBtn = actionBtn('bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/25 hidden', 'kc.merge', () => editor.mergeSelected());
   const groupBtn = actionBtn('bg-emerald-600 hover:bg-emerald-700 text-white shadow-md hidden', 'kc.group', () => editor.groupSelected());
   const ungroupBtn = actionBtn('bg-teal-100 hover:bg-teal-200 text-teal-800 hidden', 'kc.ungroup', () => editor.ungroupSelected());
   const copyBtn = actionBtn('bg-indigo-50 hover:bg-indigo-100 text-indigo-700', 'kc.copy', () => editor.duplicateSelected());
   const deleteBtn = actionBtn('bg-rose-100 hover:bg-rose-200 text-rose-700', 'kc.delete', () => editor.deleteSelected());
-  const topRow = h('div', { class: 'flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100' },
-    h('div', { class: 'flex items-center gap-2 flex-wrap' }, badge, holeBtn, swatches),
-    h('div', { class: 'flex items-center gap-1.5 flex-wrap' }, mergeBtn, groupBtn, ungroupBtn, copyBtn, deleteBtn));
+  const topRow = h('div', { class: 'flex flex-wrap items-center gap-2' },
+    badge, holeBtn, swatches,
+    h('span', { class: 'flex-1' }),
+    mergeBtn, groupBtn, ungroupBtn, copyBtn, deleteBtn);
 
-  const moveControls = h('div', { class: 'pt-3 flex flex-col sm:flex-row items-center justify-between gap-3' },
-    h('span', { class: 'text-sm font-bold text-slate-600', 'data-i18n': 'kc.moveHint' }, t('kc.moveHint')),
-    h('div', { class: 'flex items-center gap-2' },
-      actionBtn('bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 min-h-[48px]', 'kc.down', () => editor.nudgeHeight(-0.5)),
-      actionBtn('bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-3.5 py-2.5 min-h-[48px]', 'kc.floor', () => editor.dropToFloor()),
-      actionBtn('bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 min-h-[48px]', 'kc.up', () => editor.nudgeHeight(0.5))));
+  const moveControls = h('div', { class: 'pt-2 flex items-center justify-end gap-2' },
+    actionBtn('bg-slate-100 hover:bg-slate-200 text-slate-700', 'kc.down', () => editor.nudgeHeight(-0.5)),
+    actionBtn('bg-emerald-100 hover:bg-emerald-200 text-emerald-800', 'kc.floor', () => editor.dropToFloor()),
+    actionBtn('bg-slate-100 hover:bg-slate-200 text-slate-700', 'kc.up', () => editor.nudgeHeight(0.5)));
 
   type Axis = 'x' | 'y' | 'z';
   const sliders = {} as Record<Axis, { input: HTMLInputElement; value: HTMLElement }>;
   const sizeCard = (axis: Axis, key: MessageKey, tone: string) => {
-    const value = h('span', { class: 'text-xs font-extrabold text-slate-700 bg-white px-2 py-0.5 rounded-md border' }, '2.0');
-    const input = h('input', { type: 'range', min: '0.2', max: String(SLIDER_MAX), step: '0.5', value: '2', class: 'kc-slider w-full' });
+    const value = h('span', { class: 'w-9 text-right text-xs font-extrabold text-slate-700' }, '2.0');
+    const input = h('input', { type: 'range', min: '0.2', max: String(SLIDER_MAX), step: '0.5', value: '2', class: 'kc-slider flex-1 min-w-0' });
     input.addEventListener('input', () => onSlider(axis, input.value, false));
     input.addEventListener('change', () => onSlider(axis, input.value, true));
     sliders[axis] = { input, value };
-    return h('div', { class: 'bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70' },
-      h('div', { class: 'flex justify-between items-center mb-1' },
-        h('span', { class: `text-xs font-extrabold uppercase tracking-wider ${tone}`, 'data-i18n': key }, t(key)),
-        value),
-      input);
+    return h('div', { class: 'bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/70 min-w-0' },
+      h('div', { class: `text-[11px] leading-tight font-extrabold uppercase tracking-wide ${tone}`, 'data-i18n': key }, t(key)),
+      h('div', { class: 'flex items-center gap-2' }, input, value));
   };
-  const resizeControls = h('div', { class: 'pt-3 grid grid-cols-1 sm:grid-cols-4 gap-3' },
-    h('p', { class: 'text-sm font-bold text-slate-600 sm:self-center', 'data-i18n': 'kc.resizeHint' }, t('kc.resizeHint')),
+  const resizeControls = h('div', { class: 'pt-2 grid grid-cols-1 sm:grid-cols-3 gap-2' },
     sizeCard('x', 'kc.width', 'text-rose-600'),
     sizeCard('y', 'kc.height', 'text-emerald-600'),
     sizeCard('z', 'kc.depth', 'text-sky-600'));
 
-  const turnCard = (axis: Axis, key: MessageKey, tone: string) => h('div', { class: 'bg-slate-50 p-2 rounded-2xl border border-slate-200/70 flex flex-col items-center' },
-    h('span', { class: `text-xs font-extrabold uppercase mb-1.5 ${tone}`, 'data-i18n': key }, t(key)),
-    h('div', { class: 'flex items-center gap-1.5 w-full' },
-      btn('flex-1 justify-center py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-extrabold text-slate-700 text-sm min-h-[46px]', ['−15°'], () => turn(axis, -15)),
-      btn('flex-1 justify-center py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm font-extrabold text-slate-700 text-sm min-h-[46px]', ['+15°'], () => turn(axis, 15))));
-  const rotateControls = h('div', { class: 'pt-3 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center' },
-    h('p', { class: 'text-sm font-bold text-slate-600', 'data-i18n': 'kc.rotateHint' }, t('kc.rotateHint')),
+  const turnCard = (axis: Axis, key: MessageKey, tone: string) => h('div', { class: 'bg-slate-50 px-2 py-1.5 rounded-xl border border-slate-200/70 flex items-center gap-1.5 min-w-0' },
+    h('span', { class: `text-[11px] leading-tight font-extrabold uppercase tracking-wide flex-1 min-w-0 ${tone}`, 'data-i18n': key }, t(key)),
+    btn('px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-extrabold text-slate-700 text-sm min-h-[34px]', ['−15°'], () => turn(axis, -15)),
+    btn('px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-extrabold text-slate-700 text-sm min-h-[34px]', ['+15°'], () => turn(axis, 15)));
+  const rotateControls = h('div', { class: 'pt-2 grid grid-cols-1 sm:grid-cols-3 gap-2' },
     turnCard('y', 'kc.spin', 'text-emerald-600'),
     turnCard('x', 'kc.tilt', 'text-rose-600'),
     turnCard('z', 'kc.roll', 'text-sky-600'));
 
   const modeControls: Record<Mode, HTMLElement> = { move: moveControls, resize: resizeControls, rotate: rotateControls };
-  const inspector = h('div', { class: 'hidden pointer-events-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-slate-200/90 p-3 sm:p-4 w-full max-w-3xl' },
+  const inspector = h('div', { class: 'hidden pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-2.5 sm:p-3 w-full max-w-2xl' },
     topRow, moveControls, resizeControls, rotateControls);
   const bottom = h('section', { class: 'fixed bottom-3 left-[120px] sm:left-[140px] right-[4.5rem] md:right-[11.5rem] z-20 pointer-events-none flex justify-center' }, helper, inspector);
 
@@ -244,6 +239,11 @@ async function main(): Promise<void> {
 
   root.className = 'h-dvh w-screen overflow-hidden text-slate-800';
   root.append(canvasBox, header, aside, cameraPanel, bottom, finishDock, pill, clearModal);
+  // The header wraps onto a second row on narrower screens, so the sidebar and camera panel
+  // start just below whatever its real bottom edge is.
+  const syncTop = () => root.style.setProperty('--kc-top', `${Math.ceil(header.getBoundingClientRect().bottom) + 10}px`);
+  new ResizeObserver(syncTop).observe(header);
+  syncTop();
 
   // --- sync the panels with the editor ----------------------------------------
   function turn(axis: Axis, degrees: number): void {
@@ -276,7 +276,7 @@ async function main(): Promise<void> {
   }
 
   function updateInspector(sel: SceneNode[]): void {
-    helper.classList.toggle('hidden', sel.length > 0);
+    helper.classList.toggle('hidden', sel.length > 0 || editor.items.length > 0);
     inspector.classList.toggle('hidden', sel.length === 0);
     if (!sel.length) return;
     const primary = editor.primary!;

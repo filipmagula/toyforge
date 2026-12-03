@@ -263,19 +263,22 @@ export class Interaction {
     this.placePill(startX, startY);
     pill.classList.remove('hidden');
 
-    const finish = (upEvent: PointerEvent) => {
+    // upEvent is null when the browser cancels the gesture (for example, it became a scroll): nothing is added.
+    const end = (upEvent: PointerEvent | null) => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', finish);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
       pill.classList.add('hidden');
       pill.classList.remove('opacity-40');
       view.snapRing.visible = false;
-      const dist = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY);
-      if (!movedOut && dist < TAP_PX) {
-        this.placeAutomatically(shape, color);
-      } else if (this.ghost?.visible) {
-        const p = this.ghost.position;
-        if (this.d.editor.addShape(shape, [p.x, p.y, p.z], color)) this.d.onShapeAdded();
+      if (upEvent) {
+        const dist = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY);
+        if (!movedOut && dist < TAP_PX) {
+          this.placeAutomatically(shape, color);
+        } else if (this.ghost?.visible) {
+          const p = this.ghost.position;
+          if (this.d.editor.addShape(shape, [p.x, p.y, p.z], color)) this.d.onShapeAdded();
+        }
       }
       if (this.ghost) view.removeTemporary(this.ghost);
       this.ghost = null;
@@ -294,9 +297,11 @@ export class Interaction {
         view.snapRing.visible = false;
       }
     };
+    const onUp = (e: PointerEvent) => end(e);
+    const onCancel = () => end(null);
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', finish);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   }
 
   private placePill(x: number, y: number): void {
