@@ -8,7 +8,7 @@ export type Section =
 
 export interface Category { id: string; labelKey: MessageKey; icon: IconName; colorZone: ColorZone; sections: Section[] }
 
-const items: Record<string, IconName> = { none: 'Ban', sword: 'Sword', wand: 'WandSparkles', shield: 'Shield', blaster: 'Crosshair', icecream: 'IceCreamCone', wrench: 'Wrench' };
+const items: Record<string, IconName> = { none: 'Ban', sword: 'Sword', wand: 'WandSparkles', shield: 'Shield', blaster: 'Crosshair', icecream: 'IceCreamCone', wrench: 'Wrench', candyCane: 'Candy', bauble: 'Bell' };
 
 export const CATEGORIES: Category[] = [
   {
@@ -22,29 +22,29 @@ export const CATEGORIES: Category[] = [
     id: 'face', labelKey: 'cat.face', icon: 'Eye', colorZone: 'face',
     sections: [
       { kind: 'grid', prop: 'eyesStyle', titleKey: 'section.eyesStyle', icons: { visor: 'Glasses', round: 'Eye', blocky: 'Square', cyclops: 'Target', threeEyes: 'Radiation', googly: 'Laugh', star: 'Star' } },
-      { kind: 'grid', prop: 'mouthStyle', titleKey: 'section.mouthStyle', icons: { smile: 'Smile', fangs: 'Skull', grille: 'Grid3x3', blocky: 'Minus', open: 'Circle', mustache: 'Drama' } },
-      { kind: 'grid', prop: 'noseStyle', titleKey: 'section.noseStyle', icons: { none: 'Ban', button: 'CircleDot', snout: 'Disc3', trunk: 'Spline', carrot: 'Carrot', block: 'Cuboid' } },
+      { kind: 'grid', prop: 'mouthStyle', titleKey: 'section.mouthStyle', icons: { smile: 'Smile', fangs: 'Skull', grille: 'Grid3x3', blocky: 'Minus', open: 'Circle', mustache: 'Drama', santaBeard: 'Snowflake' } },
+      { kind: 'grid', prop: 'noseStyle', titleKey: 'section.noseStyle', icons: { none: 'Ban', button: 'CircleDot', snout: 'Disc3', trunk: 'Spline', carrot: 'Carrot', block: 'Cuboid', rudolph: 'Sparkles' } },
       { kind: 'grid', prop: 'sideEarsStyle', titleKey: 'section.sideEarsStyle', icons: { none: 'Ban', human: 'Ear', elf: 'Sparkles', cat: 'Cat', dog: 'Dog', robotDish: 'Satellite' } },
     ],
   },
   {
     id: 'hat', labelKey: 'cat.hat', icon: 'Crown', colorZone: 'hat',
     sections: [
-      { kind: 'grid', prop: 'hairStyle', titleKey: 'section.hairStyle', icons: { none: 'Ban', spiky: 'Zap', afro: 'Cloud', buns: 'Heart', mohawk: 'Flame' } },
-      { kind: 'grid', prop: 'hatStyle', titleKey: 'section.hatStyle', icons: { none: 'Ban', horns: 'Cone', bunnyEars: 'Rabbit', ears: 'Mouse', crown: 'Crown', antenna: 'RadioTower', cap: 'HardHat', helmet: 'Rocket' } },
+      { kind: 'grid', prop: 'hairStyle', titleKey: 'section.hairStyle', icons: { none: 'Ban', spiky: 'Zap', afro: 'Cloud', buns: 'Heart', mohawk: 'Flame', bob: 'Umbrella', ponytail: 'Wind', swoop: 'Sun' } },
+      { kind: 'grid', prop: 'hatStyle', titleKey: 'section.hatStyle', icons: { none: 'Ban', horns: 'Cone', bunnyEars: 'Rabbit', ears: 'Mouse', crown: 'Crown', antenna: 'RadioTower', cap: 'HardHat', helmet: 'Rocket', topHat: 'Cylinder', beanie: 'Egg', cowboy: 'Sun', partyCone: 'PartyPopper', wizard: 'WandSparkles', halo: 'Star', headphones: 'Headphones', propeller: 'Fan', santaHat: 'Gift', xmasTree: 'TreePine', reindeerAntlers: 'Trees', wreath: 'Flower2' } },
     ],
   },
   {
     id: 'body', labelKey: 'cat.body', icon: 'Shirt', colorZone: 'body',
     sections: [
-      { kind: 'grid', prop: 'bodyShape', titleKey: 'section.bodyShape', icons: { robot: 'Bot', human: 'Shirt', blocky: 'Box', armor: 'Shield', chubby: 'Circle' } },
+      { kind: 'grid', prop: 'bodyShape', titleKey: 'section.bodyShape', icons: { robot: 'Bot', human: 'Shirt', blocky: 'Box', armor: 'Shield', chubby: 'Circle', triangle: 'Triangle', barrel: 'Cylinder', pear: 'Egg', hoodie: 'Shirt', dress: 'Gem', spacesuit: 'Rocket', sweater: 'Snowflake' } },
       { kind: 'slider', prop: 'bodyScale', titleKey: 'section.bodyScale' },
     ],
   },
   {
     id: 'back', labelKey: 'cat.back', icon: 'Rocket', colorZone: 'backpack',
     sections: [
-      { kind: 'grid', prop: 'backpackStyle', titleKey: 'section.backpackStyle', icons: { none: 'Ban', jetpack: 'Rocket', cape: 'Drama', wings: 'Feather', shell: 'Turtle', dinoTail: 'Bone' } },
+      { kind: 'grid', prop: 'backpackStyle', titleKey: 'section.backpackStyle', icons: { none: 'Ban', jetpack: 'Rocket', cape: 'Drama', wings: 'Feather', shell: 'Turtle', dinoTail: 'Bone', giftSack: 'Gift', catTail: 'Cat', foxTail: 'Squirrel', angelWings: 'Feather', rocketBoosters: 'Flame', quiver: 'Crosshair' } },
     ],
   },
   {
@@ -64,7 +64,7 @@ export const CATEGORIES: Category[] = [
     id: 'legs', labelKey: 'cat.legs', icon: 'Footprints', colorZone: 'legs',
     sections: [
       { kind: 'grid', prop: 'legsStyle', titleKey: 'section.legsStyle', icons: { blocky: 'Box', human: 'PersonStanding', springs: 'Zap', wheel: 'Disc3', tentacles: 'Spline' } },
-      { kind: 'grid', prop: 'feetStyle', titleKey: 'section.feetStyle', icons: { boots: 'Bot', shoes: 'Footprints', blocky: 'Square', flippers: 'Waves', paws: 'PawPrint' }, visible: (r) => r.legsStyle !== 'tentacles' },
+      { kind: 'grid', prop: 'feetStyle', titleKey: 'section.feetStyle', icons: { boots: 'Bot', shoes: 'Footprints', blocky: 'Square', flippers: 'Waves', paws: 'PawPrint', elfShoes: 'Sparkle' }, visible: (r) => r.legsStyle !== 'tentacles' },
     ],
   },
 ];

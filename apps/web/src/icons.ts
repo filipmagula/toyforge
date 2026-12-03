@@ -6,6 +6,7 @@ import {
   RadioTower, Radiation, RefreshCw, Rocket, RotateCcw, Satellite, School, Send, Shell, Shield, Shirt, Skull, Smile, Snail, Sparkles,
   Spline, Square, Squirrel, Star, Sword, Target, Trash2, TriangleAlert, Trophy, Turtle, Tv, UserRound, Wand, WandSparkles, Waves,
   Wrench, X, Zap,
+  Bell, Candy, Egg, Fan, Flower2, Gem, Gift, Snowflake, Sparkle, Sun, Trees, TreePine, Triangle, Umbrella, Wind,
   type IconNode,
 } from 'lucide';
 
@@ -17,6 +18,7 @@ const ICONS = {
   RadioTower, Radiation, RefreshCw, Rocket, RotateCcw, Satellite, School, Send, Shell, Shield, Shirt, Skull, Smile, Snail, Sparkles,
   Spline, Square, Squirrel, Star, Sword, Target, Trash2, TriangleAlert, Trophy, Turtle, Tv, UserRound, Wand, WandSparkles, Waves,
   Wrench, X, Zap,
+  Bell, Candy, Egg, Fan, Flower2, Gem, Gift, Snowflake, Sparkle, Sun, Trees, TreePine, Triangle, Umbrella, Wind,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;

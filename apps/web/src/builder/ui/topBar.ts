@@ -1,14 +1,17 @@
 import { BLANK_RECIPE, randomRecipe } from '@toyforge/shared';
 import { clear, h } from '../../dom';
 import { icon } from '../../icons';
-import { t } from '../../i18n';
+import { t, type MessageKey } from '../../i18n';
 import { getPref, setPref } from '../../prefs';
+import { BACKDROPS, type BackdropId } from '../backdrops';
 import type { Store } from '../options';
 import { classLabel, openClassDialog, type ClassState } from './classField';
 
 const btn = 'toy-btn text-white font-bold py-1.5 px-2.5 md:py-2.5 md:px-4 rounded-xl md:rounded-2xl flex items-center gap-1.5 text-xs md:text-base';
 
-export function mountTopBar(el: HTMLElement, store: Store) {
+export interface Scenery { get(): BackdropId; set(id: BackdropId): void }
+
+export function mountTopBar(el: HTMLElement, store: Store, scenery: Scenery) {
   const nick = h('input', {
     type: 'text', maxlength: 20, autocomplete: 'nickname', value: getPref('makerName') ?? '',
     class: 'bg-transparent text-xs md:text-sm font-bold text-slate-800 placeholder-slate-400 focus:outline-none w-24 sm:w-32 md:w-36',
@@ -30,6 +33,8 @@ export function mountTopBar(el: HTMLElement, store: Store) {
       h('div', { class: 'flex items-center bg-sky-50 border-2 border-sky-200 focus-within:border-amber-400 rounded-lg md:rounded-xl px-2 py-1' }, icon('UserRound', 'w-4 h-4 text-sky-500 mr-1.5'), nick),
     );
     const base = store.get().includeBase;
+    const bgId = scenery.get();
+    const bgName = t(`bg.${bgId}` as MessageKey);
     clear(actions);
     actions.append(
       h('button', { type: 'button', title: t('top.blankTitle'), 'aria-label': t('top.blank'), class: `${btn} bg-sky-500 hover:bg-sky-600 shadow-[0_3px_0_#0369a1] md:shadow-[0_4px_0_#0369a1]`, onclick: () => store.replace({ ...BLANK_RECIPE, includeBase: store.get().includeBase }) },
@@ -38,6 +43,15 @@ export function mountTopBar(el: HTMLElement, store: Store) {
         icon('Dices', 'w-4 h-4 md:w-5 md:h-5'), h('span', { class: 'hidden sm:inline' }, t('top.mix'))),
       h('button', { type: 'button', title: t('top.baseTitle'), 'aria-label': t(base ? 'top.baseOn' : 'top.baseOff'), 'aria-pressed': String(base), class: `${btn} ${base ? 'bg-emerald-500 hover:bg-emerald-600 shadow-[0_3px_0_#065f46] md:shadow-[0_4px_0_#065f46]' : 'bg-slate-400 shadow-[0_3px_0_#475569] md:shadow-[0_4px_0_#475569]'}`, onclick: () => store.set({ includeBase: !store.get().includeBase }) },
         icon(base ? 'CircleDot' : 'CircleDashed', 'w-4 h-4 md:w-5 md:h-5'), h('span', { class: 'hidden sm:inline' }, t(base ? 'top.baseOn' : 'top.baseOff'))),
+      h('button', {
+        type: 'button', title: t('top.backgroundTitle'), 'aria-label': t('top.background', { name: bgName }),
+        class: `${btn} bg-indigo-500 hover:bg-indigo-600 shadow-[0_3px_0_#3730a3] md:shadow-[0_4px_0_#3730a3]`,
+        onclick: () => {
+          const next = BACKDROPS[(BACKDROPS.indexOf(bgId) + 1) % BACKDROPS.length]!;
+          scenery.set(next);
+          render();
+        },
+      }, icon('Sun', 'w-4 h-4 md:w-5 md:h-5'), h('span', { class: 'hidden sm:inline' }, t('top.background', { name: bgName }))),
     );
   };
 

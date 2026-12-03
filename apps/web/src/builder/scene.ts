@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Recipe } from '@toyforge/shared';
 import { buildCharacter, disposeObject } from './character';
+import { buildBackdrop, DEFAULT_FOG, type Backdrop, type BackdropId } from './backdrops';
 
 export interface SceneHandle {
   renderer: THREE.WebGLRenderer;
@@ -9,15 +10,19 @@ export interface SceneHandle {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
   setCharacter(recipe: Recipe): void;
+  setBackdrop(id: BackdropId): void;
   current(): THREE.Group;
   render(): void;
+  /** Renders without the backdrop (used for thumbnails). Leaves the visible frame unchanged. */
+  renderPlain(): void;
   resize(): void;
   dispose(): void;
 }
 
 export function createScene(container: HTMLElement): SceneHandle {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xe0f2fe, 0.015);
+  const fog = new THREE.FogExp2(DEFAULT_FOG, 0.015);
+  scene.fog = fog;
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
   camera.position.set(0, 7, 18);
@@ -66,7 +71,26 @@ export function createScene(container: HTMLElement): SceneHandle {
   let character = new THREE.Group();
   scene.add(character);
 
+  const backdropRoot = new THREE.Group();
+  scene.add(backdropRoot);
+  let backdrop: Backdrop = buildBackdrop('plain');
+  backdropRoot.add(backdrop.group);
+
   const render = () => renderer.render(scene, camera);
+  const renderPlain = () => {
+    const bg = scene.background;
+    const fogColor = fog.color.getHex();
+    const visible = backdropRoot.visible;
+    scene.background = null;
+    fog.color.setHex(DEFAULT_FOG);
+    backdropRoot.visible = false;
+    renderer.render(scene, camera);
+    // Restore immediately so the on-screen frame keeps the backdrop
+    scene.background = bg;
+    fog.color.setHex(fogColor);
+    backdropRoot.visible = visible;
+    renderer.render(scene, camera);
+  };
   const resize = () => {
     const w = container.clientWidth || 1;
     const h = container.clientHeight || 1;
@@ -79,8 +103,12 @@ export function createScene(container: HTMLElement): SceneHandle {
   resize();
 
   let raf = 0;
+  let last = performance.now();
   const loop = () => {
     raf = requestAnimationFrame(loop);
+    const now = performance.now();
+    backdrop.update?.(Math.min(0.1, (now - last) / 1000));
+    last = now;
     controls.update();
     render();
   };
@@ -89,6 +117,17 @@ export function createScene(container: HTMLElement): SceneHandle {
   return {
     renderer, scene, camera, controls, render, resize,
     current: () => character,
+    setBackdrop(id) {
+      const next = buildBackdrop(id);
+      backdropRoot.remove(backdrop.group);
+      disposeObject(backdrop.group);
+      backdrop.textures.forEach((t) => t.dispose());
+      backdrop = next;
+      backdropRoot.add(next.group);
+      scene.background = next.background;
+      fog.color.setHex(next.fog);
+    },
+    renderPlain,
     setCharacter(recipe) {
       const next = buildCharacter(recipe);
       scene.remove(character);
@@ -98,6 +137,7 @@ export function createScene(container: HTMLElement): SceneHandle {
     },
     dispose() {
       cancelAnimationFrame(raf);
+      backdrop.textures.forEach((t) => t.dispose());
       ro.disconnect();
       controls.dispose();
       disposeObject(scene);

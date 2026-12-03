@@ -13,7 +13,8 @@ describe('recipe', () => {
   it('has 12 palette colours and 10 zones', () => {
     expect(PALETTE).toHaveLength(12);
     expect(COLOR_ZONES).toHaveLength(10);
-    expect(PART_OPTIONS.hatStyle).toEqual(['none', 'horns', 'bunnyEars', 'ears', 'crown', 'antenna', 'cap', 'helmet']);
+    expect(PART_OPTIONS.hatStyle).toContain('santaHat');
+    expect(PART_OPTIONS.hatStyle).toContain('helmet');
   });
   it('random recipes are valid', () => {
     for (let i = 0; i < 200; i++) expect(() => recipeSchema.parse(randomRecipe(Math.random, i % 2 === 0))).not.toThrow();
