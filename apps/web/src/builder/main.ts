@@ -8,6 +8,7 @@ import { hasWebGL2 } from '../webgl';
 import { memoryQueue, openQueue } from '../net/queue';
 import { createSync } from '../net/sync';
 import { createScene } from './scene';
+import type { BackdropId } from './backdrops';
 import { createStore } from './options';
 import { mountPanel } from './ui/panel';
 import { mountClassPill, mountTopBar } from './ui/topBar';
@@ -72,6 +73,7 @@ async function main() {
 
   const store = createStore(BLANK_RECIPE);
   const scene = createScene(canvasBox);
+  let backdropId: BackdropId = 'plain';
   scene.setCharacter(store.get());
   store.subscribe((r) => scene.setCharacter(r));
 
@@ -79,7 +81,10 @@ async function main() {
   const queue = await openQueue().catch(() => memoryQueue());
   const sync = createSync(queue);
 
-  const bar = mountTopBar(topBar, store);
+  const bar = mountTopBar(topBar, store, {
+    get: () => backdropId,
+    set: (id) => { backdropId = id; scene.setBackdrop(id); },
+  });
   mountPanel({ tabs, options, colorLabel, swatches }, store);
   mountClassPill(classPill, classState);
   mountLangSwitcher(lang);

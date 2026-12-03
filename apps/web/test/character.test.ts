@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BLANK_RECIPE, randomRecipe, type Recipe } from '@toyforge/shared';
+import { BLANK_RECIPE, PART_OPTIONS, randomRecipe, type Recipe } from '@toyforge/shared';
 import { buildCharacter, disposeObject } from '../src/builder/character';
 
 const meshes = (g: THREE.Object3D) => {
@@ -16,6 +16,14 @@ describe('buildCharacter', () => {
   });
   it('builds 200 random recipes without throwing', () => {
     for (let i = 0; i < 200; i++) expect(() => buildCharacter(randomRecipe(Math.random, i % 2 === 0))).not.toThrow();
+  });
+  it('builds every option of every part', () => {
+    for (const [prop, values] of Object.entries(PART_OPTIONS)) {
+      for (const v of values) {
+        const g = buildCharacter({ ...BLANK_RECIPE, [prop]: v } as Recipe);
+        expect(meshes(g).length, `${prop}=${v}`).toBeGreaterThan(5);
+      }
+    }
   });
   it('skips feet for tentacle legs', () => {
     const human = meshes(buildCharacter({ ...BLANK_RECIPE, legsStyle: 'human' } as Recipe)).filter((m) => m.userData.zone === 'feet');

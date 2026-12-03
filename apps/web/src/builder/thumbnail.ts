@@ -2,7 +2,7 @@ import type { SceneHandle } from './scene';
 
 /** Renders the current view and returns a PNG no larger than max×max. */
 export function captureThumbnail(handle: SceneHandle, max = 512): Promise<Blob> {
-  handle.render();
+  handle.renderPlain();
   const src = handle.renderer.domElement;
   const scale = Math.min(1, max / Math.max(src.width, src.height));
   const canvas = document.createElement('canvas');

@@ -3,18 +3,18 @@ import { z } from 'zod';
 export const PART_OPTIONS = {
   headShape: ['cube', 'sphere', 'cylinder', 'tv', 'blob', 'dino'],
   eyesStyle: ['visor', 'round', 'blocky', 'cyclops', 'threeEyes', 'googly', 'star'],
-  mouthStyle: ['smile', 'fangs', 'grille', 'blocky', 'open', 'mustache'],
-  noseStyle: ['none', 'button', 'snout', 'trunk', 'carrot', 'block'],
+  mouthStyle: ['smile', 'fangs', 'grille', 'blocky', 'open', 'mustache', 'santaBeard'],
+  noseStyle: ['none', 'button', 'snout', 'trunk', 'carrot', 'block', 'rudolph'],
   sideEarsStyle: ['none', 'human', 'elf', 'cat', 'dog', 'robotDish'],
-  hairStyle: ['none', 'spiky', 'afro', 'buns', 'mohawk'],
-  hatStyle: ['none', 'horns', 'bunnyEars', 'ears', 'crown', 'antenna', 'cap', 'helmet'],
-  bodyShape: ['robot', 'human', 'blocky', 'armor', 'chubby'],
-  backpackStyle: ['none', 'jetpack', 'cape', 'wings', 'shell', 'dinoTail'],
+  hairStyle: ['none', 'spiky', 'afro', 'buns', 'mohawk', 'bob', 'ponytail', 'swoop'],
+  hatStyle: ['none', 'horns', 'bunnyEars', 'ears', 'crown', 'antenna', 'cap', 'helmet', 'topHat', 'beanie', 'cowboy', 'partyCone', 'wizard', 'halo', 'headphones', 'propeller', 'santaHat', 'xmasTree', 'reindeerAntlers', 'wreath'],
+  bodyShape: ['robot', 'human', 'blocky', 'armor', 'chubby', 'triangle', 'barrel', 'pear', 'hoodie', 'dress', 'spacesuit', 'sweater'],
+  backpackStyle: ['none', 'jetpack', 'cape', 'wings', 'shell', 'dinoTail', 'giftSack', 'catTail', 'foxTail', 'angelWings', 'rocketBoosters', 'quiver'],
   armsStyle: ['claw', 'human', 'blocky', 'tube', 'tentacles'],
-  rightHandItem: ['none', 'sword', 'wand', 'shield', 'blaster', 'icecream', 'wrench'],
-  leftHandItem: ['none', 'sword', 'wand', 'shield', 'blaster', 'icecream', 'wrench'],
+  rightHandItem: ['none', 'sword', 'wand', 'shield', 'blaster', 'icecream', 'wrench', 'candyCane', 'bauble'],
+  leftHandItem: ['none', 'sword', 'wand', 'shield', 'blaster', 'icecream', 'wrench', 'candyCane', 'bauble'],
   legsStyle: ['blocky', 'human', 'springs', 'wheel', 'tentacles'],
-  feetStyle: ['boots', 'shoes', 'blocky', 'flippers', 'paws'],
+  feetStyle: ['boots', 'shoes', 'blocky', 'flippers', 'paws', 'elfShoes'],
 } as const;
 
 export type PartProp = keyof typeof PART_OPTIONS;
